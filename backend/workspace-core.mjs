@@ -7,12 +7,14 @@
 import {randomBytes,scrypt as scryptCallback,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
 import {personMonthView,eventBudgetSummary} from '../site/organizer-domain.mjs';
+import {registerNativeWorkspaceLink,syncNativeWorkspaceEvent,linkedEventsForOrganization}
+ from './workspace-native-sync.mjs';
 
 const scrypt=promisify(scryptCallback);
 const COOKIE='__Host-transbora_staff';
 const SESSION_AGE=7*24*3600*1000;
 const INVITE_AGE=48*3600*1000;
-const MAX_BODY=35_000;
+const MAX_BODY=35_000,MAX_NATIVE_LINK_BODY=750_000;
 const STORE='transbora-organizer-private-v1';
 const random=()=>randomBytes(32).toString('base64url');
 const hash=value=>createHash('sha256').update(String(value)).digest('hex');
@@ -33,11 +35,16 @@ function originOk(req){
   return origin===new URL(req.url).origin&&(!mode||mode==='same-origin'||mode==='none');
 }
 async function bodyOf(req){
-  if(Number(req.headers.get('content-length')||0)>MAX_BODY)throw Error('Corps trop grand.');
+  // A complete group of 100 artists can produce a large, owner-authenticated
+  // option mapping; all other actions keep their strict original limit.
+  if(Number(req.headers.get('content-length')||0)>MAX_NATIVE_LINK_BODY)
+   throw Error('Corps trop grand.');
   const raw=await req.text();
-  if(raw.length>MAX_BODY)throw Error('Corps trop grand.');
+  if(raw.length>MAX_NATIVE_LINK_BODY)throw Error('Corps trop grand.');
   const parsed=JSON.parse(raw);
   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('JSON incorrect.');
+  const max=parsed.action==='link_native_choices'?MAX_NATIVE_LINK_BODY:MAX_BODY;
+  if(raw.length>max)throw Error('Corps trop grand.');
   return parsed;
 }
 async function passwordHash(password,salt){
@@ -88,12 +95,25 @@ function passFields(kind,body,old,org){
     if(!title||!formatDate(date))throw Error('Titre ou date invalide.');
     const budget=body.budgetCents??null;
     if(!money(budget))throw Error('Enveloppe budgétaire invalide.');
-    return {...base,title,startDate:date,budgetCents:budget,
+    const startTime=safe(body.startTime??old?.startTime,5);
+    const endDate=safe(body.endDate??old?.endDate,10);
+    const endTime=safe(body.endTime??old?.endTime,5);
+    const lead=body.arrivalLeadMinutes??old?.arrivalLeadMinutes??60;
+    if((startTime&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(startTime))||
+       (endTime&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(endTime))||
+       (endDate&&!formatDate(endDate))||
+       !Number.isInteger(Number(lead))||Number(lead)<0||Number(lead)>360)
+      throw Error('Horaires de l’événement invalides.');
+    if(endDate&&endTime&&startTime&&
+       endDate+'T'+endTime<date+'T'+startTime)
+      throw Error('La fin de l’événement précède son début.');
+    return {...base,title,startDate:date,startTime,endDate,endTime,
+      arrivalLeadMinutes:Number(lead),budgetCents:budget,
       destination:safe(body.destination,160),theater:safe(body.theater,160)};
   }
   throw Error('Type de fiche interdit.');
 }
-export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now()}){
+export function createWorkspaceHandler({getStore,masterKey,nativeStatus,clock=()=>Date.now()}){
  return async function handle(req){
   if(req.method!=='POST')return deny('Méthode non autorisée.',405);
   if(!originOk(req))return deny('Origine non autorisée.',403);
@@ -195,17 +215,130 @@ export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now()}
     }
     if(action==='list'){
       const type=body.type;
-      if(!['person','event','participation','option','choice','booking','note'].includes(type))
+      if(!['person','event','participation','need','option','choice','booking','note'].includes(type))
         return deny('Catégorie invalide.',400);
       return json({items:await all(store,type,org)});
+    }
+    if(action==='set_participation_active'){
+      if(!['manager','editor'].includes(session.role))return deny('Lecture seule.');
+      const p=await requireItem(store,'participation',org,body.participationId);
+      if(typeof body.active!=='boolean')return deny('Statut invalide.',400);
+      const next={...p,active:body.active,updatedAt:clock(),updatedBy:session.email};
+      await store.setJSON(key('participation',org,p.id),next);
+      return json({saved:true,item:next});
+    }
+    if(action==='import_search_results'){
+      if(!['manager','editor'].includes(session.role))return deny('Lecture seule.');
+      const eventId=body.eventId,rows=body.rows;
+      await requireItem(store,'event',org,eventId);
+      if(!Array.isArray(rows)||rows.length>6)
+        return deny('Import limité à six propositions par envoi.',400);
+      const parts=(await all(store,'participation',org)).filter(x=>x.eventId===eventId);
+      const people=new Set((await all(store,'person',org)).map(x=>x.id));
+      const validated=[];
+      for(const item of rows){
+        if(!requireId(item?.personId)||!['A','R'].includes(item.direction)||
+          !formatDate(item.travelDate)||typeof item.sourceKey!=='string'||
+          item.sourceKey.length<1||item.sourceKey.length>6000||
+          !Array.isArray(item.legs)||!item.legs.length||item.legs.length>6)
+          return deny('Proposition de recherche invalide.',400);
+        if(!people.has(item.personId))return deny('Personne non autorisée.',400);
+        const part=parts.find(p=>p.personId===item.personId&&p.active!==false);
+        if(!part)return deny('Cette personne n’est pas inscrite à cet événement.',400);
+        const requirement=item.needId?await requireItem(store,'need',org,item.needId):null;
+        if(requirement&&(requirement.participationId!==part.id||
+           requirement.direction!==item.direction))
+          return deny('Le déplacement ne correspond pas à cet artiste.',400);
+        const legs=item.legs.map((leg,index)=>({
+          order:index+1,from:safe(leg.from,150),to:safe(leg.to,150),
+          departure:safe(leg.departure,5),arrival:safe(leg.arrival,5),
+          departureDate:safe(leg.departureDate,10),
+          arrivalDate:safe(leg.arrivalDate,10),
+          mode:leg.mode==='bus'?'bus':'rail',operator:safe(leg.operator,100)
+        }));
+        if(legs.some(x=>!x.from||!x.to||!formatDate(x.departureDate)||
+          !formatDate(x.arrivalDate)||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.departure)||
+          !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.arrival))||
+          legs[0].departureDate!==item.travelDate)
+          return deny('Horaires ou correspondances invalides.',400);
+        validated.push({personId:item.personId,participationId:part.id,
+          ...(requirement?{needId:requirement.id}:{}),
+          direction:item.direction,travelDate:item.travelDate,legs,
+          sourceKeyHash:hash(eventId+'|'+item.sourceKey)});
+      }
+      const existing=(await all(store,'option',org)).filter(o=>parts.some(p=>p.id===o.participationId));
+      let imported=0,alreadyPresent=0;
+      const fingerprints=new Set(existing.map(x=>x.sourceKeyHash).filter(Boolean));
+      for(const row of validated){
+        if(fingerprints.has(row.sourceKeyHash)){alreadyPresent++;continue;}
+        fingerprints.add(row.sourceKeyHash);
+        const now=clock(),id=random();
+        await store.setJSON(key('option',org,id),{
+          id,organizationId:org,participationId:row.participationId,
+          ...(row.needId?{needId:row.needId}:{}),
+          direction:row.direction,travelDate:row.travelDate,
+          legs:row.legs,source:'Horaires publiés (tarifs et disponibilité inconnus)',
+          estimatedCents:null,sourceKeyHash:row.sourceKeyHash,
+          createdAt:now,updatedAt:now,updatedBy:session.email
+        },{onlyIfNew:true});
+        imported++;
+      }
+      return json({imported,alreadyPresent});
+    }
+    if(action==='link_native_choices'){
+      if(!['manager','editor'].includes(session.role))return deny('Lecture seule.');
+      try{
+        const registered=await registerNativeWorkspaceLink({
+         store,org,eventId:body.eventId,mapping:body.mapping,
+         ownerKey:body.ownerKey,nativeStatus,clock
+        });
+        const synced=await syncNativeWorkspaceEvent({
+         store,org,eventId:body.eventId,needId:body.mapping?.needId,nativeStatus,clock
+        });
+        return json({...registered,...synced},201);
+      }catch(error){
+        return deny(error.message?.match(/^(Les liens|Les horaires|Un voyageur|Un autre dossier|Ces réponses|Les propositions|Propositions publiées|Proposition de train|Association des voyageurs|Liaison de réponses|Événement introuvable)/)?
+         error.message:'Liaison des réponses impossible : vérifiez les liens et les trajets.',409);
+      }
+    }
+    if(action==='sync_native_choices'){
+      if(!['manager','editor'].includes(session.role))return deny('Lecture seule.');
+      const linked=await linkedEventsForOrganization(store,org);
+      const filtered=body.eventId?linked.filter(x=>x.eventId===body.eventId):linked;
+      const results=[];
+      for(const link of filtered.slice(0,100)){
+        try{
+          results.push(await syncNativeWorkspaceEvent({
+           store,org,eventId:link.eventId,needId:link.needId,nativeStatus,clock
+          }));
+        }catch{
+          results.push({linked:true,eventId:link.eventId,synced:0,
+           pending:0,unchanged:0,conflicts:['Réponses indisponibles : réessayer.']});
+        }
+      }
+      // A traveler submission may have been pushed by the server before
+      // this request. Return a revision so the open browser knows to repaint.
+      const choicesRevision=hash(JSON.stringify((await all(store,'choice',org))
+       .map(c=>[c.id,c.updatedAt,c.firstOptionId,c.backupOptionId])
+       .sort((a,b)=>String(a[0]).localeCompare(String(b[0])))));
+      return json({linked:filtered.length,choicesRevision,
+       synced:results.reduce((n,x)=>n+x.synced,0),
+       pending:results.reduce((n,x)=>n+x.pending,0),
+       conflicts:results.flatMap(x=>x.conflicts||[]).slice(0,50),
+       results});
     }
     if(action==='save'){
       if(!['manager','editor'].includes(session.role))return deny('Lecture seule.');
       const type=body.type,obj=body.record;
       if(!obj||typeof obj!=='object'||Array.isArray(obj))return deny('Fiche invalide.',400);
-      if(!['person','event','participation','option','choice','booking','note'].includes(type))
+      if(!['person','event','participation','need','option','choice','booking','note'].includes(type))
         return deny('Catégorie invalide.',400);
       const existing=obj.id?await requireItem(store,type,org,obj.id):null;
+      // Every connected editor works on the same organization records.
+      // A stale form must never silently overwrite a newer saved version.
+      const expects=Object.prototype.hasOwnProperty.call(obj,'expectedUpdatedAt');
+      if(existing&&expects&&(existing.updatedAt??null)!==(obj.expectedUpdatedAt??null))
+        return deny('Cette fiche a changé depuis votre ouverture. Actualisez les données.',409);
       let result;
       if(type==='person'||type==='event'){
         result=passFields(type,obj,existing,org);
@@ -223,6 +356,20 @@ export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now()}
           result={...common,eventId:obj.eventId,personId:obj.personId,
             outwardOrigin:safe(obj.outwardOrigin,150),
             returnDestination:safe(obj.returnDestination,150)};
+        }else if(type==='need'){
+          const p=await requireItem(store,'participation',org,obj.participationId);
+          if(p.active===false)return deny('Cette personne a été retirée de l’événement.',409);
+          const direction=obj.direction;
+          const targetDate=safe(obj.targetDate,10),targetTime=safe(obj.targetTime,5);
+          const origin=safe(obj.origin,160),destination=safe(obj.destination,160);
+          if(!['A','R'].includes(direction)||!formatDate(targetDate)||
+            !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(targetTime)||
+            !origin||!destination)return deny('Déplacement incomplet.',400);
+          if(existing&&existing.participationId!==p.id)
+            return deny('Ce déplacement appartient à un autre artiste.',409);
+          result={...common,participationId:p.id,direction,targetDate,targetTime,
+            origin,destination,customized:obj.customized===true,
+            note:safe(obj.note,400)};
         }else if(type==='option'){
           const p=await requireItem(store,'participation',org,obj.participationId);
           const legs=obj.legs;
@@ -243,10 +390,17 @@ export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now()}
         }else if(type==='choice'){
           const p=await requireItem(store,'participation',org,obj.participationId);
           if(!['A','R'].includes(obj.direction))return deny('Sens invalide.',400);
+          const needId=obj.needId||null;
+          if(needId){
+           const need=await requireItem(store,'need',org,needId);
+           if(need.participationId!==p.id||need.direction!==obj.direction)
+             return deny('Déplacement incompatible avec ce choix.',409);
+          }
           const validOption=async id=>{
             if(!id)return null;
             const o=await requireItem(store,'option',org,id);
-            if(o.participationId!==p.id||o.direction!==obj.direction)
+            if(o.participationId!==p.id||o.direction!==obj.direction||
+             (o.needId||null)!==needId)
               throw Error('Proposition d’un autre trajet.');
             return id;
           };
@@ -255,12 +409,15 @@ export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now()}
           if(firstOptionId&&firstOptionId===backupOptionId)
             return deny('Options nº1 et nº2 identiques.',400);
           // One saved choice per traveler + direction.
-          const id='c-'+hash(p.id+':'+obj.direction).slice(0,42);
+          const id='c-'+hash(p.id+':'+obj.direction+(needId?':'+needId:'')).slice(0,42);
           if(obj.id&&obj.id!==id)return deny('Identifiant de choix incompatible.',409);
           const previousChoice=await store.get(key('choice',org,id),{type:'json'});
+          if(expects&&(previousChoice?.updatedAt??null)!==(obj.expectedUpdatedAt??null))
+            return deny('Un autre membre a modifié ce choix. Actualisez les données.',409);
           result={...common,id,createdAt:previousChoice?.createdAt||common.createdAt,
             participationId:p.id,direction:obj.direction,
-            firstOptionId,backupOptionId,confirmedBy:session.email};
+            ...(needId?{needId}:{}),firstOptionId,backupOptionId,
+            confirmedBy:session.email};
         }else if(type==='booking'){
           const o=await requireItem(store,'option',org,obj.optionId);
           if(!['PROPOSED','IN_CART','PAID','FILED'].includes(obj.stage)||
@@ -268,6 +425,8 @@ export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now()}
           const id='b-'+hash(o.id).slice(0,42);
           if(obj.id&&obj.id!==id)return deny('Identifiant de billet incompatible.',409);
           const earlier=await store.get(key('booking',org,id),{type:'json'});
+          if(expects&&(earlier?.updatedAt??null)!==(obj.expectedUpdatedAt??null))
+            return deny('Un autre membre a modifié ce billet. Actualisez les données.',409);
           if(obj.stage==='FILED'&&!obj.receiptReference)
             return deny('Indiquez où le billet est classé.',400);
           if(earlier?.paidAt&&['PROPOSED','IN_CART'].includes(obj.stage))
@@ -301,7 +460,7 @@ export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now()}
     if(action==='export_backup'){
       if(session.role!=='manager')return deny('Seule la direction peut sauvegarder la totalité des données.');
       const data={};
-      for(const type of ['person','event','participation','option','choice','booking','note'])
+      for(const type of ['person','event','participation','need','option','choice','booking','note'])
         data[type]=await all(store,type,org);
       return json({format:'transbora-organizer-backup-v1',organizationId:org,
         exportedAt:new Date(clock()).toISOString(),data});
