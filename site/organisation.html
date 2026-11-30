@@ -79,7 +79,7 @@
  <section id="panel-overview" class="tab-panel overview-panel">
   <h1 class="overview-title">Tableau de bord</h1>
   <div id="overview-empty" class="overview-empty" hidden>
-   <p>Commencez par créer un événement. Vous pourrez ensuite ajouter les artistes et rechercher leurs trajets.</p>
+   <p>Aucun événement</p>
    <button type="button" id="overview-create-event" class="primary">＋ Créer un événement</button>
   </div>
   <div class="month-heading">
@@ -245,8 +245,8 @@
   <button class="secondary" type="button" id="open-booking-form">🎫 Mettre à jour un achat</button>
  </section>
  <section id="panel-travels" class="tab-panel travels-tab" hidden>
-  <div class="list-tab-header"><h2>Déplacements</h2><button id="add-travel-btn" type="button" class="primary">＋ Préparer un déplacement</button></div>
-  <p class="small">Indiquez d'abord la personne, l'événement et l'heure souhaitée. Les trains seront recherchés ensuite.</p>
+  <div class="list-tab-header"><h2>Déplacements</h2><button id="add-travel-btn" type="button" class="primary">＋ Déplacement</button></div>
+  
   <div class="need-planner">
    <div id="need-work-panel" class="panel nested" hidden>
     <div class="editor-heading"><h3 id="need-panel-title">Préparer un déplacement</h3><button id="need-panel-close" class="outline" type="button">✕</button></div>
@@ -262,10 +262,10 @@
      <button class="primary" type="submit">Enregistrer ce déplacement</button>
     </form>
    </div>
-   <div class="list-tab-header"><h3>Déplacements à organiser</h3><button id="search-batch-needs" class="secondary" type="button">🔎 Rechercher plusieurs déplacements</button></div>
+   <div class="list-tab-header"><h3>Déplacements à organiser</h3><button id="search-batch-needs" class="secondary" type="button">🔎 Recherche groupée</button></div>
    <div id="needs-output" class="need-list"></div>
   </div>
-  <h3>Propositions de trains et billets</h3>
+  <h3>Trains et billets</h3>
   <div class="travels-layout">
    <div class="travels-list-area">
     <div class="travels-filters">
