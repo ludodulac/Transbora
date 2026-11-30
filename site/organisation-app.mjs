@@ -277,8 +277,19 @@ $('permanent-local')?.addEventListener('click',e=>{
  const btn=e.target.closest('[data-tool]');if(btn)showTab(btn.dataset.tool);
  if(e.target.closest('#permanent-return')){permanentNavigation.closeTool();showTab(permanentNavigation.snapshot().panel);}
 });
+const panelScroll=new Map();
+let navigationScrollRevision=0;
 function showTab(tab){
+ const previous=state.tab;
  if(!permanentNavigation.select(tab))return;
+ if(previous&&previous!==tab)panelScroll.set(previous,window.scrollY||0);
+ const revision=++navigationScrollRevision;
+ if(previous!==tab&&typeof window.requestAnimationFrame==='function'){
+  window.requestAnimationFrame(()=>{
+   if(revision===navigationScrollRevision&&state.tab===tab)
+    window.scrollTo(0,panelScroll.get(tab)||0);
+  });
+ }
  renderPermanentNavigation();
  state.tab=tab;
  // Search is a real screen, not an invisible "Événements" menu selection.
@@ -395,7 +406,11 @@ $('search-open').addEventListener('click',()=>{
  try{openIntegratedSearch($('search-event-select').value)}
  catch(error){feedback(error.message,true);}
 });
-$('search-back-event').addEventListener('click',()=>showTab('events'));
+$('search-back-event').addEventListener('click',()=>{
+ const event=byId('event',state.activeSearchEventId);
+ showTab('events');
+ if(event)openEventEditor(event);
+});
 $('person-filter').addEventListener('input',e=>{
  const term=e.currentTarget.value.trim().toLocaleLowerCase('fr-FR');
  for(const card of $('people-output').children){
