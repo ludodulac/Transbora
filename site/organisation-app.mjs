@@ -571,7 +571,7 @@ async function refreshNativeChoices(){
    hint.hidden=false;
    hint.textContent=r.linked?
     '✅ Réponses reliées : les choix nº 1 et nº 2 se mettent à jour automatiquement.':
-    'Aucun lien de choix associé pour le moment. Ouvrez un événement, recherchez ses trains, puis créez les liens des artistes.';
+    'Aucun lien de choix';
    if(r.choicesRevision!==state.lastRemoteChoiceRevision||r.synced){
     state.lastRemoteChoiceRevision=r.choicesRevision;
     await reload();
@@ -711,7 +711,7 @@ function openEventEditor(event=null){
    });
    chip.append(remove);roster.append(chip);
   }
-  if(!people.length)roster.append(node('p','muted','Aucun artiste inscrit à cet événement.'));
+  if(!people.length)roster.append(node('p','muted','Aucun artiste inscrit'));
  }
  $('event-editor-title').textContent=event?event.title:'Ajouter un événement';
  form.querySelector('button[type="submit"],button:not([type])').textContent=
@@ -795,7 +795,7 @@ function showTravelPanel(mode='detail',optionId){
    'Trajet avec correspondances : conserver les différentes étapes enregistrées.'));
  }else summary.append(node('p','muted',mode==='add'?
   'Renseignez uniquement les informations du nouveau trajet.':
-  'Choisissez un trajet dans la liste, ou ajoutez-en un.'));
+  'Sélectionner un trajet'));
  const actionbar=panel.querySelector('.travel-panel-actions');
  actionbar.hidden=mode==='add'||!o;
  $('travel-edit').hidden=!o||o.legs?.length!==1;
@@ -941,7 +941,7 @@ function runGlobalSearch(value){
   displayPerson(n.targetId):displayEvent(n.targetId)),n.content,'notes');
  // A not-yet-purchased ticket is indexed by its actual recorded state,
  // rather than assuming its availability or creating a booking.
- if(!found.length)host.append(node('p','site-search-empty','Aucun résultat dans TRANSBORA.'));
+ if(!found.length)host.append(node('p','site-search-empty','Aucun résultat'));
  for(const row of found.slice(0,24)){
   const button=node('button','site-search-result');
   button.type='button';button.setAttribute('role','option');
@@ -981,7 +981,7 @@ function renderEverything(){
   people.append(directoryEntry(p.name,subtitle,()=>openPersonEditor(p)));
  }
  if(!items('person').length)listEmpty(people,
-  'Aucune personne enregistrée.','＋ Ajouter une personne',()=>openPersonEditor());
+  'Aucun artiste','＋ Ajouter une personne',()=>openPersonEditor());
  $('person-filter').dispatchEvent(new window.Event('input'));
  renderMonthly();
  const events=$('events-output');events.replaceChildren();
@@ -1018,7 +1018,7 @@ function renderEverything(){
   events.append(row);
  }
  if(!items('event').length)listEmpty(events,
-  'Aucun événement enregistré.','＋ Ajouter un événement',()=>openEventEditor());
+  'Aucun événement','＋ Ajouter un événement',()=>openEventEditor());
  needPlanner.renderNeeds();renderJourneys();
  const answers=$('answers-output');answers.replaceChildren();
  for(const participation of items('participation').filter(p=>p.active!==false)){
@@ -1078,13 +1078,13 @@ function renderEverything(){
     'Montant payé : '+fmtEuro(booking.paidAt?booking.paidCents:null)
   ]));
  }
- if(!items('booking').length)tickets.append(node('p','muted','Aucun billet enregistré comme acheté.'));
+ if(!items('booking').length)tickets.append(node('p','muted','Aucun billet acheté'));
  const notes=$('notes-output');notes.replaceChildren();
  for(const n of items('note').sort((a,b)=>Number(b.updatedAt)-Number(a.updatedAt))){
   const label=n.targetType==='person'?displayPerson(n.targetId):displayEvent(n.targetId);
   notes.append(card(label,[n.content,'Privé · '+n.updatedBy]));
  }
- if(!items('note').length)notes.append(node('p','muted','Aucune note privée.'));
+ if(!items('note').length)notes.append(node('p','muted','Aucune note'));
  renderBudget().catch(error=>feedback(error.message,true));
 }
 
@@ -1295,9 +1295,9 @@ function renderMonthly(){
   mobile.append(monthlyMobileCard(row));
  }
  if(!result.rows.length){
-  const tr=node('tr'),td=node('td','month-empty','Aucun déplacement ce mois-ci.');
+  const tr=node('tr'),td=node('td','month-empty','Aucun déplacement');
   td.colSpan=6;tr.append(td);host.append(tr);
-  mobile.append(node('p','month-mobile-empty','Aucun déplacement pour ce mois.'));
+  mobile.append(node('p','month-mobile-empty','Aucun déplacement'));
  }
  const personId=$('month-person').value;
  $('person-sheet-actions').hidden=!personId;
@@ -1368,7 +1368,7 @@ async function renderBudget(){
  const host=$('budget-output'),standalone=$('budget-standalone');
  host.replaceChildren();standalone.replaceChildren();
  if(!events.length){
-  for(const target of [host,standalone])target.append(node('p','muted','Aucun événement pour ce mois.'));
+  for(const target of [host,standalone])target.append(node('p','muted','Aucun événement'));
   return;
  }
  // Stop at 12 events in the first pilot to avoid unbounded requests.
@@ -1403,7 +1403,7 @@ $('view-person-month').addEventListener('click',async()=>{
  renderMonthly();
  try{
   const result=await api('person_month',{personId:id,month});
-  if(!result.events.length){host.append(node('p','muted','Aucun déplacement pour ce mois.'));return;}
+  if(!result.events.length){host.append(node('p','muted','Aucun déplacement'));return;}
   for(const ev of result.events){
    for(const journey of ev.journeys){
     const label=journey.selectedRank?'Choix nº '+journey.selectedRank:'Option proposée';
