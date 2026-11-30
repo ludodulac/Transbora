@@ -70,3 +70,7 @@
  #private-panel .tab-panel .list-tab-header button{flex:0 1 auto}
  #permanent-context{font-size:11px}
 }
+
+#tutorial-guide:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;background:#fff8df;border:1px solid #e3c66e;border-radius:8px;font-size:.85rem;flex:0 0 auto}
+#tutorial-guide span{flex:1;min-width:100px}
+.tutorial-target{outline:3px solid #d59b16!important;outline-offset:2px}
