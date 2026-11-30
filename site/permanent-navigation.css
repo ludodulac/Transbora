@@ -23,3 +23,7 @@
  #permanent-local{gap:6px}
  #permanent-local button{font-size:13px;padding:7px}
 }
+
+.permanent-context{flex-basis:100%;margin:0;color:#475569;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+#permanent-local{position:sticky;top:0;background:#fff;padding:8px 0;z-index:21}
+@media(prefers-reduced-motion:reduce){#permanent-nav *,#permanent-local *{transition:none!important;animation:none!important}}
