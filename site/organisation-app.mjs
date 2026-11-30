@@ -271,17 +271,29 @@ function renderPermanentNavigation(){
 }
 $('permanent-nav')?.addEventListener('click',e=>{
  const btn=e.target.closest('[data-space]');
- if(btn&&permanentNavigation.open(btn.dataset.space))showTab(permanentNavigation.snapshot().panel);
+ if(btn){const next=permanentNavigation.snapshot().memory[btn.dataset.space];if(next)showTab(next);}
 });
 $('permanent-local')?.addEventListener('click',e=>{
  const btn=e.target.closest('[data-tool]');if(btn)showTab(btn.dataset.tool);
- if(e.target.closest('#permanent-return')){permanentNavigation.closeTool();showTab(permanentNavigation.snapshot().panel);}
+ if(e.target.closest('#permanent-return')){const view=permanentNavigation.snapshot();showTab(view.memory[view.space]);}
 });
 const panelScroll=new Map();
+const editorBaseline=new Map();
+function editorSignature(id){
+ const form=$(id);
+ return JSON.stringify(Array.from(form.elements).filter(el=>el.matches('input,select,textarea')).map(el=>[el.name||el.id,el.value,el.checked,el.multiple?Array.from(el.selectedOptions).map(o=>o.value):null]));
+}
+function rememberEditor(id){editorBaseline.set(id,editorSignature(id));}
+function dirtyEditor(id){return editorBaseline.has(id)&&editorBaseline.get(id)!==editorSignature(id);}
+function canLeaveEditor(tab){
+ const ids=tab==='people'?['person-form','person-editor']:tab==='events'?['event-form','event-editor']:null;
+ return !ids||$(ids[1]).hidden||!dirtyEditor(ids[0])||window.confirm('Des modifications ne sont pas enregistrées. Quitter cette fiche sans les enregistrer ?');
+}
 let navigationScrollRevision=0;
 function showTab(tab){
  const previous=state.tab;
- if(!permanentNavigation.select(tab))return;
+ if(previous!==tab&&!canLeaveEditor(previous))return false;
+ if(!permanentNavigation.select(tab))return false;
  if(previous&&previous!==tab)panelScroll.set(previous,window.scrollY||0);
  const revision=++navigationScrollRevision;
  if(previous!==tab&&typeof window.requestAnimationFrame==='function'){
@@ -409,7 +421,7 @@ $('search-open').addEventListener('click',()=>{
 $('search-back-event').addEventListener('click',()=>{
  const event=byId('event',state.activeSearchEventId);
  showTab('events');
- if(event)openEventEditor(event);
+ if(state.tab==='events'&&event)openEventEditor(event);
 });
 $('person-filter').addEventListener('input',e=>{
  const term=e.currentTarget.value.trim().toLocaleLowerCase('fr-FR');
@@ -628,6 +640,7 @@ function openPersonEditor(person=null){
  form.querySelector('button[type="submit"],button:not([type])').textContent=
   person?'Enregistrer les modifications':'Enregistrer la personne';
  $('person-editor').hidden=false;$('person-editor-backdrop').hidden=false;
+ rememberEditor('person-form');
  form.elements.name.focus();
 }
 // Keep the end-date calendar on the selected start date, without replacing
@@ -688,6 +701,7 @@ function openEventEditor(event=null){
  form.querySelector('button[type="submit"],button:not([type])').textContent=
   event?'Enregistrer les modifications':'Enregistrer l’événement';
  $('event-editor').hidden=false;$('event-editor-backdrop').hidden=false;
+ rememberEditor('event-form');
  if(!event)form.elements.title.focus();
 }
 $('add-person-btn').addEventListener('click',()=>openPersonEditor());
@@ -1438,6 +1452,7 @@ function bindForm(id,create){
     await updateInheritedNeeds(type,saved.item.id);
    }
    form.reset();if(id==='person-form')setCardsFromSaved('');
+   if(id==='person-form'||id==='event-form')rememberEditor(id);
    delete form.dataset.recordId;delete form.dataset.expectedUpdatedAt;
    if(button)button.textContent=id==='person-form'?'Enregistrer la personne':
      id==='event-form'?'Enregistrer l’événement':button.textContent;
