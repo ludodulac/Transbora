@@ -253,6 +253,9 @@ function renderPermanentNavigation(){
  if(!root||!local)return;
  const view=permanentNavigation.snapshot();
  root.dataset.active=view.space;
+ const context=$('permanent-context');
+ if(context)context.textContent=SPACES.find(s=>s.id===view.space).label+
+  ' / '+(view.tool==='notes'?'Notes':view.tool==='team'?'Paramètres':localLabels[view.panel]);
  for(const btn of root.querySelectorAll('[data-space]')){
   if(btn.dataset.space===view.space)btn.setAttribute('aria-current','page');
   else btn.removeAttribute('aria-current');
