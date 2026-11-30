@@ -36,6 +36,8 @@ test('047: choose, save and re-edit card selections without losing legacy custom
  boxes.find(x=>x.value==='Carte Liberté').checked=true;
  boxes.find(x=>x.value==='Abonnement TER BreizhGo mensuel').checked=true;
  $('person-card-options').dispatchEvent(new w.Event('change',{bubbles:true}));
+ $('person-card-other-checkbox').checked=true;
+ $('person-card-other-checkbox').dispatchEvent(new w.Event('change',{bubbles:true}));
  $('person-card-other').value='Carte régionale personnelle';
  $('person-card-other').dispatchEvent(new w.Event('input',{bubbles:true}));
  form.querySelector('[name=name]').value='Camille Martin';
@@ -63,6 +65,6 @@ test('047: interface avoids duplicated explanatory text before each work area',(
  assert.doesNotMatch(html,/Événements, personnes, billets et notes au même endroit/);
  assert.doesNotMatch(html,/Choisissez un événement : sa liste de personnes/);
  assert.doesNotMatch(html,/Démonstration locale.*vos données restent/);
- assert.match(html,/<h2>Recherche de trajets pour un événement<\/h2>/);
+ assert.match(html,/<h2>Recherche de trajets<\/h2>/);
  assert.match(html,/id="person-card-picker"/);
 });
