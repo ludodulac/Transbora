@@ -280,6 +280,34 @@ $('permanent-local')?.addEventListener('click',e=>{
  const btn=e.target.closest('[data-tool]');if(btn)showTab(btn.dataset.tool);
  if(e.target.closest('#permanent-return')){const view=permanentNavigation.snapshot();showTab(view.memory[view.space]);}
 });
+const tutorialSteps=[
+ {panel:'people',target:'add-person-btn',type:'person',instruction:'Ajoutez un artiste et enregistrez sa fiche.'},
+ {panel:'events',target:'add-event-btn',type:'event',instruction:'Créez un événement et enregistrez-le.'},
+ {panel:'events',target:'add-event-btn',type:'participation',instruction:'Ouvrez votre événement et inscrivez un artiste.'}
+];
+let tutorialIndex=-1;
+function renderTutorial(){
+ document.querySelectorAll('.tutorial-target').forEach(el=>el.classList.remove('tutorial-target'));
+ const step=tutorialSteps[tutorialIndex],guide=$('tutorial-guide');
+ guide.hidden=!step;
+ if(!step)return;
+ $('tutorial-progress').textContent=(tutorialIndex+1)+' / '+tutorialSteps.length;
+ $('tutorial-instruction').textContent=step.instruction;
+ if(step.type!=='participation')$(step.target)?.classList.add('tutorial-target');
+}
+$('tutorial-start').addEventListener('click',()=>{
+ if(!window.confirm('Le tutoriel utilise vos vraies données. Continuer ?'))return;
+ tutorialIndex=0;showTab('people');renderTutorial();
+});
+$('tutorial-stop').addEventListener('click',()=>{tutorialIndex=-1;renderTutorial();});
+function tutorialSaved(type){
+ if(tutorialSteps[tutorialIndex]?.type!==type)return;
+ tutorialIndex++;
+ const next=tutorialSteps[tutorialIndex];
+ if(next)showTab(next.panel);
+ else {tutorialIndex=-1;feedback('Tutoriel de démarrage terminé.');}
+ renderTutorial();
+}
 const panelScroll=new Map();
 function navigationScroller(tab){return window.matchMedia?.('(max-width:770px)').matches&&$('panel-'+tab)?$('panel-'+tab):(document.scrollingElement||document.documentElement);}
 const editorBaseline=new Map();
