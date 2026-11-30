@@ -1528,6 +1528,7 @@ function bindForm(id,create){
    if((id==='choice-form'||id==='booking-form')&&state.travelOptionId)
     showTravelPanel('detail',state.travelOptionId);
    feedback('✅ Enregistré.');
+   tutorialSaved(type);
   }catch(e){feedback(e.message,true)}
   finally{if(button)button.disabled=false;}
  });
