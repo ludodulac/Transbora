@@ -84,7 +84,7 @@
   </div>
   <div class="month-heading">
    <div class="month-intro">
-    <p class="month-eyebrow">SUIVI MENSUEL</p>
+    
     <h2>Déplacements du mois</h2>
    </div>
    <div class="month-switcher" role="group" aria-label="Navigation entre les mois">
@@ -147,7 +147,7 @@
  </section>
  <section id="panel-people" class="tab-panel list-tab" hidden>
   <div class="list-tab-header">
-   <h2>Artistes</h2><button type="button" class="primary" id="add-person-btn">＋ Ajouter une personne</button>
+   <h2>Artistes</h2><button type="button" class="primary" id="add-person-btn">＋ Artiste</button>
   </div>
   <label class="directory-filter">🔎 Retrouver une personne<input id="person-filter" type="search" autocomplete="off"></label>
   <div id="people-output" class="directory-list"></div>
@@ -170,7 +170,7 @@
    </div>
    <label class="full">Préférences et remarques de voyage
     <textarea name="preferences" maxlength="600" rows="2"></textarea>
-    <small class="field-help">Note facultative : correspondances à éviter, gare préférée, horaires difficiles, classe souhaitée…</small>
+    
    </label>
    <button class="primary">Enregistrer la personne</button>
   </form>
@@ -181,7 +181,7 @@
   </aside>
  </section>
  <section id="panel-events" class="tab-panel list-tab" hidden>
-  <div class="list-tab-header"><h2>Événements</h2><button type="button" class="primary" id="add-event-btn">＋ Ajouter un événement</button></div>
+  <div class="list-tab-header"><h2>Événements</h2><button type="button" class="primary" id="add-event-btn">＋ Événement</button></div>
   <div id="events-output" class="directory-list"></div>
   <div id="event-editor-backdrop" class="editor-backdrop" hidden></div>
   <aside id="event-editor" class="editor-drawer" hidden aria-label="Dossier événement">
@@ -334,7 +334,7 @@
   <h2>Paramètres</h2>
   <div id="shared-workspace-access" class="panel nested">
    <a class="secondary shared-login-link" href="https://transbora-ludo.netlify.app/organisation.html?connexion">🔐 Ouvrir l’espace partagé</a>
-   <p class="small">L’espace partagé utilise des comptes individuels. Une organisatrice peut être invitée depuis son compte.</p>
+   <p class="small">Comptes individuels</p>
   </div>
   <p id="team-secret-hint" class="small" hidden></p>
   <button id="reset-demo" class="outline" type="button" hidden>Effacer les données locales</button>
@@ -348,7 +348,7 @@
    <label>Droit<select name="role"><option value="editor">Organisatrice</option><option value="manager">Direction</option></select></label>
    <button class="secondary">Inviter</button>
   </form>
-  <div id="invitation-result" class="panel nested" hidden><p>Copiez ce lien et transmettez-le uniquement à la personne concernée :</p><input id="invitation-link" readonly aria-label="Lien d'invitation"><button id="copy-invite" class="secondary" type="button">Copier le lien</button></div>
+  <div id="invitation-result" class="panel nested" hidden><p>Lien privé — destinataire uniquement</p><input id="invitation-link" readonly aria-label="Lien d'invitation"><button id="copy-invite" class="secondary" type="button">Copier le lien</button></div>
  </section>
  <p id="workspace-legal" class="workspace-legal">Horaires indicatifs · Tarifs, places et achats à vérifier auprès des transporteurs.</p>
  </div>
