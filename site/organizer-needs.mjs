@@ -100,7 +100,7 @@ export function initNeedPlanner({api,items,byId,displayParticipation,fmtDate,fee
    card.append(content,buttons);host.append(card);
   }
   if(!rows.length)host.append(node('p','muted',
-   'Aucun déplacement préparé. Associez une personne à un événement ou préparez un déplacement.'));
+   'Aucun déplacement'));
  }
  async function ensureInitialNeed(participation){
   const event=byId('event',participation.eventId);
