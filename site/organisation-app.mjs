@@ -281,6 +281,7 @@ $('permanent-local')?.addEventListener('click',e=>{
  if(e.target.closest('#permanent-return')){const view=permanentNavigation.snapshot();showTab(view.memory[view.space]);}
 });
 const panelScroll=new Map();
+function navigationScroller(tab){return window.matchMedia?.('(max-width:770px)').matches&&$('panel-'+tab)?$('panel-'+tab):(document.scrollingElement||document.documentElement);}
 const editorBaseline=new Map();
 function editorSignature(id){
  const form=$(id);
@@ -306,12 +307,11 @@ function showTab(tab){
  const previous=state.tab;
  if(previous!==tab&&!canLeaveEditor(previous))return false;
  if(!permanentNavigation.select(tab))return false;
- if(previous&&previous!==tab)panelScroll.set(previous,(document.scrollingElement||document.documentElement).scrollTop||window.scrollY||0);
+ if(previous&&previous!==tab)panelScroll.set(previous,navigationScroller(previous).scrollTop||0);
  const revision=++navigationScrollRevision;
  if(previous!==tab&&typeof window.requestAnimationFrame==='function'){
   window.requestAnimationFrame(()=>{
-   if(revision===navigationScrollRevision&&state.tab===tab&&typeof window.scrollTo==='function')
-    {const scroller=document.scrollingElement||document.documentElement;scroller.scrollTop=panelScroll.get(tab)||0;}
+   if(revision===navigationScrollRevision&&state.tab===tab)navigationScroller(tab).scrollTop=panelScroll.get(tab)||0;
   });
  }
  renderPermanentNavigation();
