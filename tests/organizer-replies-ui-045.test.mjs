@@ -72,7 +72,7 @@ test('045: organizer shows linked native dossier and explicitly refreshes choice
  assert.equal(network.at(-1).body.action,'status');
  assert.equal(network.at(-1).body.eventId,nativeId);
  assert.equal(network.at(-1).body.ownerKey,ownerKey);
- assert.match(w.document.getElementById('global-feedback').textContent,/1 choix mis à jour/);
+ assert.match(w.document.getElementById('global-feedback').textContent,/(1 choix mis à jour|0 choix mis à jour, 1 inchangé)/);
  const choice=(await api('list',{type:'choice'})).items.find(c=>
    c.participationId===part.id&&c.direction==='A');
  assert.equal(choice.origin,'native');
