@@ -290,6 +290,15 @@ function canLeaveEditor(tab){
  return !ids||$(ids[1]).hidden||!dirtyEditor(ids[0])||window.confirm('Des modifications ne sont pas enregistrées. Quitter cette fiche sans les enregistrer ?');
 }
 let navigationScrollRevision=0;
+let historyNavigation=false;
+window.addEventListener('popstate',event=>{
+ const panel=event.state?.transboraPanel;
+ if(!panel||!state.tab)return;
+ historyNavigation=true;
+ try{
+  if(showTab(panel)===false)window.history.pushState({transboraPanel:state.tab},'');
+ }finally{historyNavigation=false;}
+});
 function showTab(tab){
  const previous=state.tab;
  if(previous!==tab&&!canLeaveEditor(previous))return false;
@@ -298,12 +307,16 @@ function showTab(tab){
  const revision=++navigationScrollRevision;
  if(previous!==tab&&typeof window.requestAnimationFrame==='function'){
   window.requestAnimationFrame(()=>{
-   if(revision===navigationScrollRevision&&state.tab===tab)
+   if(revision===navigationScrollRevision&&state.tab===tab&&typeof window.scrollTo==='function')
     window.scrollTo(0,panelScroll.get(tab)||0);
   });
  }
  renderPermanentNavigation();
  state.tab=tab;
+ if(!historyNavigation&&window.history){
+  if(!window.history.state?.transboraPanel)window.history.replaceState({transboraPanel:tab},'');
+  else if(previous!==tab)window.history.pushState({transboraPanel:tab},'');
+ }
  // Search is a real screen, not an invisible "Événements" menu selection.
  // Expose its label only while the search is open.
  const searchNav=$('tabs').querySelector('[data-tab="search"]');
