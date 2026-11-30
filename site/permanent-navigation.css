@@ -54,3 +54,19 @@
  #private-panel .tab-panel .tb-help-trigger{display:none}
  #private-panel .tab-panel .cards{margin:8px 0;gap:8px}
 }
+
+@media(max-width:770px){
+ #private-panel .tab-panel h1{font-size:1.35rem;margin:0 0 8px}
+ #private-panel .tab-panel h2{margin:8px 0}
+ #private-panel .tab-panel h3{font-size:1rem}
+ #private-panel .tab-panel .panel{padding:10px;margin:8px 0}
+ #private-panel .tab-panel form{gap:8px}
+ #private-panel .tab-panel input,#private-panel .tab-panel select{min-height:42px;padding:8px}
+ #private-panel .tab-panel button{padding:7px 10px;min-height:42px;font-size:.85rem}
+ #private-panel .tab-panel .row{gap:8px}
+ #private-panel .tab-panel .card{padding:10px}
+ #private-panel .tab-panel .need-planner{margin:8px 0}
+ #private-panel .tab-panel .list-tab-header h2,#private-panel .tab-panel .list-tab-header h3{flex:1 1 100px;min-width:0}
+ #private-panel .tab-panel .list-tab-header button{flex:0 1 auto}
+ #permanent-context{font-size:11px}
+}
