@@ -65,12 +65,13 @@ test('045: organizer shows linked native dossier and explicitly refreshes choice
  const sync=[...w.document.querySelectorAll('#events-output button')].find(x=>
   x.textContent.includes('Réponses'));
  assert.ok(sync,'A visible refresh button should be present for the mapped event');
+ const beforeManual=network.length;
  sync.click();
  await new Promise(resolve=>setTimeout(resolve,90));
- assert.equal(network.length,1);
- assert.equal(network[0].body.action,'status');
- assert.equal(network[0].body.eventId,nativeId);
- assert.equal(network[0].body.ownerKey,ownerKey);
+ assert.equal(network.length,beforeManual+1);
+ assert.equal(network.at(-1).body.action,'status');
+ assert.equal(network.at(-1).body.eventId,nativeId);
+ assert.equal(network.at(-1).body.ownerKey,ownerKey);
  assert.match(w.document.getElementById('global-feedback').textContent,/1 choix mis à jour/);
  const choice=(await api('list',{type:'choice'})).items.find(c=>
    c.participationId===part.id&&c.direction==='A');
