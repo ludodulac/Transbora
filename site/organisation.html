@@ -74,7 +74,7 @@
 <div id="permanent-subtabs" role="group" aria-label="Sous-rubriques"></div>
 <div class="permanent-tools"><button type="button" data-tool="notes">Notes</button><button type="button" data-tool="team">⚙ Paramètres</button><button type="button" id="permanent-return" hidden>Retour</button></div>
 </div>
- <div id="demo-warning" hidden></div>
+ <div id="tutorial-guide" hidden role="region" aria-label="Tutoriel"><strong id="tutorial-progress"></strong><span id="tutorial-instruction" aria-live="polite"></span><button id="tutorial-stop" type="button" class="outline">Quitter</button></div><div id="demo-warning" hidden></div>
  <p id="global-feedback" class="feedback" role="status" hidden></p>
  <section id="panel-overview" class="tab-panel overview-panel">
   <h1 class="overview-title">Tableau de bord</h1>
@@ -331,7 +331,7 @@
   <div id="notes-output" class="cards"></div>
  </section>
  <section id="panel-team" class="tab-panel" hidden>
-  <h2>Paramètres</h2>
+  <h2>Paramètres</h2><button id="tutorial-start" type="button" class="secondary">Tutoriel interactif</button>
   <div id="shared-workspace-access" class="panel nested">
    <a class="secondary shared-login-link" href="https://transbora-ludo.netlify.app/organisation.html?connexion">🔐 Ouvrir l’espace partagé</a>
    <p class="small">Comptes individuels</p>
