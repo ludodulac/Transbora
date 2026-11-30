@@ -885,8 +885,8 @@ function renderJourneys(){
  }
  if(!rows.length)listEmpty(host,
   all.length?'Aucun trajet ne correspond aux filtres.':
-   'Aucun trajet enregistré. Créez d’abord un événement avec ses participants.',
-  all.length?'Effacer les filtres':'＋ Préparer un déplacement',()=>{
+   'Aucun trajet',
+  all.length?'Effacer les filtres':'＋ Déplacement',()=>{
    if(all.length){
     $('travel-event-filter').value='';$('travel-person-filter').value='';
     renderJourneys();
