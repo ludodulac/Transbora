@@ -5,6 +5,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Espace organisation — TRANSBORA</title>
 <link rel="stylesheet" href="./organisation.css">
+<link rel="stylesheet" href="./permanent-navigation.css">
 <script src="./organisation-app.mjs" type="module"></script>
 <script type="module" src="./context-help.mjs"></script>
 </head><body>
@@ -60,7 +61,18 @@
    </div>
   </details>
  </nav>
- <div class="workspace-content">
+ <nav id="permanent-nav" aria-label="Espaces principaux">
+<button type="button" data-space="people">👥 <span>Artistes</span></button>
+<button type="button" data-space="travels">🚆 <span>Trajets</span></button>
+<button type="button" data-space="events">📅 <span>Événements</span></button>
+<button type="button" data-space="followup">✓ <span>Suivi</span></button>
+<button type="button" data-space="month">▦ <span>Mois</span></button>
+</nav>
+<div class="workspace-content">
+<div id="permanent-local" aria-label="Navigation locale">
+<div id="permanent-subtabs" role="group" aria-label="Sous-rubriques"></div>
+<div class="permanent-tools"><button type="button" data-tool="notes">Notes</button><button type="button" data-tool="team">⚙ Paramètres</button><button type="button" id="permanent-return" hidden>Retour</button></div>
+</div>
  <div id="demo-warning" hidden></div>
  <p id="global-feedback" class="feedback" role="status" hidden></p>
  <section id="panel-overview" class="tab-panel overview-panel">
