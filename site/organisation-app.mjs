@@ -1,3 +1,4 @@
+import {SPACES,createNavigation} from './permanent-navigation.mjs';
 /** TRANSBORA — organizer workbench. All user content uses textContent. */
 import {createRehearsalApi} from './organizer-rehearsal.mjs';
 import {createSearchHandoff,buildSearchHandoff,readSearchResults,RESULTS_KEY} from './organizer-bridge.mjs';
@@ -245,7 +246,40 @@ function closeMobileNav(){
  $('nav-backdrop').hidden=true;
  $('nav-toggle').setAttribute('aria-expanded','false');
 }
+const permanentNavigation=createNavigation('overview');
+const localLabels={people:'Répertoire',travels:'Déplacements',search:'Recherche',events:'Dossiers',answers:'Réponses',bookings:'Billets',overview:'Calendrier',budget:'Budgets'};
+function renderPermanentNavigation(){
+ const root=$('permanent-nav'), local=$('permanent-subtabs');
+ if(!root||!local)return;
+ const view=permanentNavigation.snapshot();
+ root.dataset.active=view.space;
+ for(const btn of root.querySelectorAll('[data-space]')){
+  if(btn.dataset.space===view.space)btn.setAttribute('aria-current','page');
+  else btn.removeAttribute('aria-current');
+ }
+ local.replaceChildren();
+ for(const panel of SPACES.find(s=>s.id===view.space).panels){
+  const btn=document.createElement('button');btn.type='button';btn.textContent=localLabels[panel];
+  if(panel===view.panel)btn.setAttribute('aria-current','page');
+  btn.addEventListener('click',()=>showTab(panel));local.append(btn);
+ }
+ for(const btn of document.querySelectorAll('[data-tool]')){
+  if(btn.dataset.tool===view.tool)btn.setAttribute('aria-current','page');
+  else btn.removeAttribute('aria-current');
+ }
+ $('permanent-return').hidden=!view.tool;
+}
+$('permanent-nav')?.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-space]');
+ if(btn&&permanentNavigation.open(btn.dataset.space))showTab(permanentNavigation.snapshot().panel);
+});
+$('permanent-local')?.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-tool]');if(btn)showTab(btn.dataset.tool);
+ if(e.target.closest('#permanent-return')){permanentNavigation.closeTool();showTab(permanentNavigation.snapshot().panel);}
+});
 function showTab(tab){
+ if(!permanentNavigation.select(tab))return;
+ renderPermanentNavigation();
  state.tab=tab;
  // Search is a real screen, not an invisible "Événements" menu selection.
  // Expose its label only while the search is open.
