@@ -306,12 +306,12 @@ function showTab(tab){
  const previous=state.tab;
  if(previous!==tab&&!canLeaveEditor(previous))return false;
  if(!permanentNavigation.select(tab))return false;
- if(previous&&previous!==tab)panelScroll.set(previous,window.scrollY||0);
+ if(previous&&previous!==tab)panelScroll.set(previous,(document.scrollingElement||document.documentElement).scrollTop||window.scrollY||0);
  const revision=++navigationScrollRevision;
  if(previous!==tab&&typeof window.requestAnimationFrame==='function'){
   window.requestAnimationFrame(()=>{
    if(revision===navigationScrollRevision&&state.tab===tab&&typeof window.scrollTo==='function')
-    window.scrollTo(0,panelScroll.get(tab)||0);
+    {const scroller=document.scrollingElement||document.documentElement;scroller.scrollTop=panelScroll.get(tab)||0;}
   });
  }
  renderPermanentNavigation();
