@@ -102,9 +102,7 @@ export function initNeedPlanner({api,items,byId,displayParticipation,fmtDate,fee
    else{
     const modes={walking:'À pied',transit:'Transports en commun',taxi:'Taxi'};
     content.prepend(node('small',null,modes[need.mode]||need.mode));
-    const map=node('a','secondary','Itinéraire');
-    const q=new URLSearchParams({api:'1',origin:need.origin,destination:need.destination,travelmode:need.mode==='taxi'?'driving':need.mode});
-    map.href='https://www.google.com/maps/dir/?'+q.toString();map.target='_blank';map.rel='noopener noreferrer';buttons.append(map);
+
    }
    card.append(content,buttons);host.append(card);
   }
