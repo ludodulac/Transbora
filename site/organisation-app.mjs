@@ -769,7 +769,22 @@ function openEventEditor(event=null){
      if(showTab('travels')===false)return;
      needPlanner.openNeedEditor(null,participant);
     });
-    chip.append(edit,add);
+    const copy=node('button','outline','Copier les propositions');copy.type='button';
+    copy.addEventListener('click',async()=>{
+     const proposals=items('option').filter(o=>o.participationId===participant.id);
+     if(!proposals.length){feedback('Aucune proposition à transmettre.',true);return;}
+     const person=byId('person',participant.personId);
+     const lines=['Salut '+(person?.name||'')+',','','Voici les propositions de trajet pour '+event.title+' :',''];
+     for(const [i,o] of proposals.entries()){
+      lines.push((i+1)+'. '+(o.direction==='R'?'Retour':'Aller')+' — '+fmtDate(o.travelDate));
+      for(const leg of o.legs||[])lines.push(leg.from+' '+(leg.departure||'')+' → '+leg.to+' '+(leg.arrival||''));
+      lines.push('');
+     }
+     lines.push('Dis-moi quelle proposition te convient le mieux. Merci !');
+     try{await navigator.clipboard.writeText(lines.join('\n'));feedback('Message copié.');}
+     catch{feedback('Copie impossible sur ce navigateur.',true);}
+    });
+    chip.append(edit,add,copy);
    }
    chip.append(remove);roster.append(chip);
   }
