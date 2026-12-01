@@ -18,6 +18,11 @@ export function monthLedger(data,month,personId=''){
  const bookingMap=new Map(bookings.map(x=>[x.optionId,x]));
  const hasOptions=new Set(options.map(x=>x.participationId));
  const hasScopedOptions=new Set(options.filter(x=>x.needId).map(x=>x.participationId+':'+x.needId));
+ // Only associate legacy unscoped options when the need is unambiguous.
+ for(const option of options.filter(x=>!x.needId)){
+  const matches=needs.filter(n=>n.participationId===option.participationId&&n.direction===option.direction&&n.targetDate===option.travelDate&&(!n.mode||n.mode==='rail'));
+  if(matches.length===1)hasScopedOptions.add(option.participationId+':'+matches[0].id);
+ }
  const rows=[];
  for(const option of options){
   const part=parts.get(option.participationId);
@@ -65,7 +70,7 @@ export function monthLedger(data,month,personId=''){
    arrival:need.direction==='A'?time(need.targetTime):'',legs:[],
    choiceRank:null,choiceOrigin:null,cart:false,paid:false,filed:false,
    stage:need.mode&&need.mode!=='rail'?'Déplacement local':'À rechercher',mode:need.mode||'rail',paidCents:null,estimateCents:null,
-   source:null,receiptReference:null,pending:true});
+   source:null,receiptReference:null,pending:!need.mode||need.mode==='rail'});
  }
  for(const part of parts.values()){
   if(part.active===false||(personId&&part.personId!==personId))continue;
@@ -84,7 +89,7 @@ export function monthLedger(data,month,personId=''){
   a.departure.localeCompare(b.departure)||String(a.optionId).localeCompare(String(b.optionId)));
  const paidRows=rows.filter(x=>x.paid);
  return {month,personId,rows,summary:{
-  travels:rows.filter(x=>!x.pending).length,
+  travels:rows.filter(x=>!x.pending&&x.optionId).length,
   pending:rows.filter(x=>x.pending).length,
   selected:rows.filter(x=>x.choiceRank===1).length,
   inCart:rows.filter(x=>x.cart&&!x.paid).length,
