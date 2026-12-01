@@ -58,11 +58,13 @@ jobs:
           import {searchFeed} from './site/search-multi.mjs';
           const data=JSON.parse(fs.readFileSync('site/data/sncf.json','utf8'));
           const source={id:'sncf',label:'SNCF Voyageurs',mode:'rail'};
+          const date=data.meta.first;
+          if(!date||date>data.meta.last)throw new Error('Couverture SNCF invalide');
           const results=searchFeed(data,{
-            from:'Lorient',to:'Paris',date:'2026-11-25',
+            from:'Lorient',to:'Paris',date,
             earliest:'00:00',latest:'23:59'
           },source);
-          console.log('Lorient -> Paris 25/11/2026:',results.length,'trains directs');
+          console.log('Lorient -> Paris',date,':',results.length,'trains directs');
           console.log(results.slice(0,3).map(r=>[r.from,r.to,r.departure,r.arrival]));
           if(!results.length)throw new Error('Aucun train direct Lorient-Paris, vérifier le moteur de recherche');
           JS
@@ -83,7 +85,7 @@ jobs:
           }
           for(const [from,to] of [['Lorient','Bordeaux'],['Brest','Lyon']]){
             const result=findConnections(feeds,{
-              from,to,date:'2026-11-25',earliest:'00:00',latest:'23:59'
+              from,to,date:feeds.find(f=>f.source.id==='sncf').data.meta.first,earliest:'00:00',latest:'23:59'
             },{limit:10,profile:'prudent'});
             console.log('Correspondances réelles',from,'->',to,':',result.length);
             console.log(result.slice(0,3).map(x=>({
@@ -107,7 +109,7 @@ jobs:
             source,data:JSON.parse(fs.readFileSync('site/'+source.file,'utf8'))
           }));
           const start=Date.now();
-          const routes=findTwoChanges(feeds,{from:'Brest',to:'Strasbourg',date:'2026-11-25',
+          const routes=findTwoChanges(feeds,{from:'Brest',to:'Strasbourg',date:feeds.find(f=>f.source.id==='sncf').data.meta.first,
             earliest:'05:00',latest:'23:59'},{profile:'very_cautious',officialRules:rules,limit:6});
           console.log('Temps de calcul en ms :',Date.now()-start);
           console.log('Itinéraires trouvés à deux correspondances :',routes.length);

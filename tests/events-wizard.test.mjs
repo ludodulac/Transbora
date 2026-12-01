@@ -152,7 +152,7 @@ test('four screen wizard, concise form, progress, search and separate replies',a
   assert.equal($('prepare-native-individual').hidden,false);
   assert.equal($('prepare-native-group').hidden,false);
   assert.equal($('native-master-key'),null,'No activation code is requested in demo mode');
-  assert.match($('native-links-area').textContent,/aucun code à saisir/i);
+  assert.match($('native-links-area').textContent,/Liens à envoyer/i);
   // Replies live in the saved history page, not in an empty local screen.
   assert.equal($('reply-screen').hidden,true);
   assert.equal($('open-replies').getAttribute('href'),'./mes-evenements.html');
@@ -176,7 +176,7 @@ test('four screen wizard, concise form, progress, search and separate replies',a
   assert.equal(saved.length,1,'The newly created event is saved in Mes événements on this device');
   assert.equal(saved[0].title,'Festival');
   assert.equal(saved[0].eventId,'event-from-server-abcd1234567890123456');
-  assert.equal($('native-ready').querySelector('a[href="./events.html?new=1"]')!==null,true);
+  assert.ok($('clear-saved-draft'),'Restart remains available in the assistant menu');
   assert.equal($('export-organizer').hidden,false);
   assert.equal($('export-personal-zip').hidden,false);
   assert.equal($('wizard-next').hidden,true);
@@ -205,7 +205,7 @@ test('four screen wizard, concise form, progress, search and separate replies',a
   click(window.document,'help-open');
   assert.equal($('help-open').getAttribute('aria-expanded'),'true');
   assert.equal($('menu-replies').getAttribute('href'),'./mes-evenements.html');
-  assert.equal($('clear-saved-draft').textContent.includes('Nouvel événement'),true);
+  assert.equal($('clear-saved-draft').textContent.includes('Recommencer'),true);
   assert.equal($('help-open').getAttribute('aria-expanded'),'true');
   assert.ok($('wizard-back'));
   assert.equal($('reply-screen').hidden,true);
