@@ -66,7 +66,7 @@ export function validateRehearsalBackup(raw){
       return {...base,participationId:pick(row,'participationId',100),
         direction:row.direction,targetDate:pick(row,'targetDate',10),
         targetTime:pick(row,'targetTime',5),origin:pick(row,'origin',160),
-        destination:pick(row,'destination',160),customized:row.customized===true,
+        destination:pick(row,'destination',160),mode:['rail','walking','transit','taxi'].includes(row.mode)?row.mode:'rail',customized:row.customized===true,
         note:pick(row,'note',400)};
     }
     if(kind==='option'){
