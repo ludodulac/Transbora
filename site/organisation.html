@@ -155,7 +155,7 @@
   <aside id="person-editor" class="editor-drawer" hidden aria-label="Fiche d'une personne">
    <div class="editor-heading"><h3 id="person-editor-title">Ajouter une personne</h3><button id="person-editor-close" type="button" class="outline" aria-label="Fermer la fiche">✕</button></div>
   <form id="person-form" class="form-grid panel nested">
-   <label>Nom *<input name="name" required maxlength="100"></label>
+   <label>Prénom *<input name="firstName" required maxlength="49" autocomplete="given-name"></label><label>Nom *<input name="lastName" required maxlength="50" autocomplete="family-name"></label><input name="name" type="hidden">
    <label>Gare ou ville habituelle<input name="departure" maxlength="150"></label>
    <label>E-mail<input name="email" type="email"></label>
    <label>Téléphone<input name="phone" maxlength="50"></label>
