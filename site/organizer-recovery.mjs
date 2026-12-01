@@ -41,7 +41,7 @@ export function validateRehearsalBackup(raw){
       createdAt:stamp(row.createdAt),updatedAt:stamp(row.updatedAt)};
     if(kind==='person'){
       requireFlag(pick(row,'name',200).trim(),'Nom manquant.');
-      return {...base,name:pick(row,'name',200),departure:pick(row,'departure',200),
+      return {...base,name:pick(row,'name',200),firstName:pick(row,'firstName',49),lastName:pick(row,'lastName',50),departure:pick(row,'departure',200),
         email:pick(row,'email',200),phone:pick(row,'phone',100),
         reductionCards:pick(row,'reductionCards',240),preferences:pick(row,'preferences',600)};
     }
