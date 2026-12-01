@@ -368,7 +368,7 @@ export function createWorkspaceHandler({getStore,masterKey,nativeStatus,clock=()
           if(existing&&existing.participationId!==p.id)
             return deny('Ce déplacement appartient à un autre artiste.',409);
           result={...common,participationId:p.id,direction,targetDate,targetTime,
-            origin,destination,customized:obj.customized===true,
+            origin,destination,mode:['rail','walking','transit','taxi'].includes(obj.mode)?obj.mode:'rail',customized:obj.customized===true,
             note:safe(obj.note,400)};
         }else if(type==='option'){
           const p=await requireItem(store,'participation',org,obj.participationId);
