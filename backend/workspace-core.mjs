@@ -86,7 +86,7 @@ function passFields(kind,body,old,org){
     if(!name)throw Error('Le nom est obligatoire.');
     const mail=safe(body.email,180);
     if(mail&&!at(mail))throw Error('Adresse électronique invalide.');
-    return {...base,name,email:mail,departure:safe(body.departure,150),
+    return {...base,name,firstName:safe(body.firstName??old?.firstName,49),lastName:safe(body.lastName??old?.lastName,50),email:mail,departure:safe(body.departure,150),
       phone:safe(body.phone,50),reductionCards:safe(body.reductionCards,240),
       preferences:safe(body.preferences,600)};
   }
