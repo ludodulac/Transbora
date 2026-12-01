@@ -109,3 +109,10 @@ export function ledgerPrintHtml(register,{label='Déplacements'}={}){
  Horaires et disponibilités à vérifier avant achat.</footer>
  </body></html>`;
 }
+
+export function monthlyHtml(register){
+ const groups=new Map();
+ for(const r of register.rows){if(!groups.has(r.eventId))groups.set(r.eventId,new Map());const g=groups.get(r.eventId);if(!g.has(r.personId))g.set(r.personId,[]);g.get(r.personId).push(r);}
+ const content=[...groups.values()].map(g=>'<details open><summary>'+escape([...g.values()][0][0].event)+'</summary>'+[...g.values()].map(rows=>'<details><summary>'+escape(rows[0].person)+'</summary>'+rows.map(r=>'<article><strong>'+escape(fmtDate(r.date)+' · '+r.direction)+'</strong><p>'+escape(r.from+' → '+r.to)+'</p><p>'+escape([r.departure,r.arrival].filter(Boolean).join(' → '))+' · '+escape(r.stage)+'</p>'+(r.choiceRank?'<p>Choix '+escape(r.choiceRank)+'</p>':'')+(r.legs||[]).map(l=>'<p>'+escape(l.departure+' '+l.from+' → '+l.arrival+' '+l.to)+'</p>').join('')+'<p>'+escape(r.paid?'Payé : '+money(r.paidCents)+' €':r.pending?'':'Estimation : '+money(r.estimateCents)+' €')+'</p></article>').join('')+'</details>').join('')+'</details>').join('');
+ return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TRANSBORA '+escape(register.month)+'</title><style>body{font:16px system-ui;max-width:900px;margin:auto;padding:16px;color:#18383e;background:#f4f8f8}details,article{background:white;border:1px solid #d5e1e4;border-radius:10px;padding:12px;margin:8px 0}summary{cursor:pointer;font-weight:bold}p{margin:6px 0}</style></head><body><h1>TRANSBORA · '+escape(register.month)+'</h1><p>Billets achetés : '+escape(register.summary.paid)+' · Total payé connu : '+escape(money(register.summary.paidKnownCents))+' € · Achats sans prix : '+escape(register.summary.paidUnknown)+'</p>'+(content||'<p>Aucun déplacement</p>')+'</body></html>';
+}
