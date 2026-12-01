@@ -20,8 +20,8 @@ test('053: empty organizer opens without fictional people, routes or events; a f
  assert.equal($('company-name').hidden,true);
  assert.doesNotMatch(w.document.querySelector('.head').textContent,/organisation · aperçu/i);
  assert.doesNotMatch(w.document.querySelector('.masthead').textContent,/démonstration|tableau de bord/i);
- assert.match($('people-output').textContent,/Aucune personne enregistrée/);
- assert.match($('events-output').textContent,/Aucun événement enregistré/);
+ assert.match($('people-output').textContent,/Aucun artiste/);
+ assert.match($('events-output').textContent,/Aucun événement/);
  assert.match($('month-register-body').textContent,/Aucun déplacement/);
  assert.equal((await createRehearsalApi(w.localStorage,{cleanExamples:true})('list',{type:'person'})).items.length,0);
  $('tabs').querySelector('[data-tab=people]').click();
