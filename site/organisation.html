@@ -6,6 +6,7 @@
 <title>Espace organisation — TRANSBORA</title>
 <link rel="stylesheet" href="./organisation.css">
 <link rel="stylesheet" href="./permanent-navigation.css">
+<script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="./organisation-app.mjs" type="module"></script>
 <script type="module" src="./context-help.mjs"></script>
 </head><body>
@@ -104,7 +105,7 @@
    </div>
    <details class="docs-disclosure"><summary>⬇ Exporter</summary>
     <div class="month-export-actions">
-     <button class="primary" id="download-month-html" type="button">Dossier interactif</button><button class="outline" id="download-month-pdf" type="button">⬇ Télécharger le mois (PDF)</button>
+     <button class="outline" id="download-month-xlsx" type="button">Excel (.xlsx)</button><button class="primary" id="download-month-html" type="button">Dossier interactif</button><button class="outline" id="download-month-pdf" type="button">⬇ Télécharger le mois (PDF)</button>
      <button class="outline" id="print-month" type="button">🖨 Imprimer le mois</button>
     </div>
     <div class="person-sheet-actions" id="person-sheet-actions" hidden>
