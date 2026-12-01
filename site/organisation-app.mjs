@@ -35,9 +35,16 @@ const displayParticipation=id=>{
  const p=byId('participation',id);
  return p?displayPerson(p.personId)+' · '+displayEvent(p.eventId):'Participation inconnue';
 };
+let feedbackTimer;
 function feedback(message,error=false,auth=false){
  const e=$(auth?'auth-feedback':'global-feedback');
+ clearTimeout(feedbackTimer);
  e.textContent=message;e.classList.toggle('error',error);e.hidden=false;
+ e.classList.toggle('save-toast',!auth&&!error);
+ if(!auth&&!error){
+  e.classList.remove('toast-enter');void e.offsetWidth;e.classList.add('toast-enter');
+  feedbackTimer=setTimeout(()=>{e.hidden=true;},2800);
+ }
 }
 async function api(action,payload={}){
  if(state.demo)return rehearsal(action,payload);
@@ -749,6 +756,21 @@ function openEventEditor(event=null){
      feedback(participant.active===false?'✅ Personne réinscrite.':'✅ Personne retirée de cet événement.');
     }catch(error){feedback(error.message,true);}
    });
+   if(participant.active!==false){
+    const edit=node('button','secondary','Déplacements');edit.type='button';
+    edit.addEventListener('click',()=>{
+     if(showTab('travels')===false)return;
+     $('travel-event-filter').value=event.id;
+     $('travel-person-filter').value=participant.personId;
+     needPlanner.renderNeeds();renderJourneys();
+    });
+    const add=node('button','outline','＋ Trajet');add.type='button';
+    add.addEventListener('click',()=>{
+     if(showTab('travels')===false)return;
+     needPlanner.openNeedEditor(null,participant);
+    });
+    chip.append(edit,add);
+   }
    chip.append(remove);roster.append(chip);
   }
   if(!people.length)roster.append(node('p','muted','Aucun artiste inscrit'));
