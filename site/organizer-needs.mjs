@@ -56,6 +56,7 @@ export function initNeedPlanner({api,items,byId,displayParticipation,fmtDate,fee
    form.dataset.recordId=existing.id;
    form.dataset.expectedUpdatedAt=existing.updatedAt??'';
    form.elements.direction.value=existing.direction;
+   form.elements.mode.value=existing.mode||'rail';
    for(const key of ['targetDate','targetTime','origin','destination','note'])
     form.elements[key].value=existing[key]||'';
   }else{
@@ -96,7 +97,15 @@ export function initNeedPlanner({api,items,byId,displayParticipation,fmtDate,fee
     try{openIntegratedSearch(participation.eventId,need.id);}
     catch(error){feedback(error.message,true);}
    });
-   buttons.append(edit,search);
+   buttons.append(edit);
+   if(!need.mode||need.mode==='rail')buttons.append(search);
+   else{
+    const modes={walking:'À pied',transit:'Transports en commun',taxi:'Taxi'};
+    content.prepend(node('small',null,modes[need.mode]||need.mode));
+    const map=node('a','secondary','Itinéraire');
+    const q=new URLSearchParams({api:'1',origin:need.origin,destination:need.destination,travelmode:need.mode==='taxi'?'driving':need.mode});
+    map.href='https://www.google.com/maps/dir/?'+q.toString();map.target='_blank';map.rel='noopener noreferrer';buttons.append(map);
+   }
    card.append(content,buttons);host.append(card);
   }
   if(!rows.length)host.append(node('p','muted',
@@ -138,7 +147,7 @@ export function initNeedPlanner({api,items,byId,displayParticipation,fmtDate,fee
     const defaults=defaultTravelNeed(event,person,direction);
     const customized=Object.keys(current).some(k=>current[k]!==String(defaults?.[k]||''));
     const record={participationId:p.id,direction,...current,
-     note:val(fd,'note'),customized};
+     note:val(fd,'note'),mode:val(fd,'mode')||'rail',customized:customized||val(fd,'mode')!=='rail'};
     if(form.dataset.recordId){
      record.id=form.dataset.recordId;
      if(form.dataset.expectedUpdatedAt!=='')
@@ -146,7 +155,7 @@ export function initNeedPlanner({api,items,byId,displayParticipation,fmtDate,fee
     }
     await api('save',{type:'need',record});
     closeNeedEditor();await reload();showTab('travels');
-    feedback('✅ Déplacement enregistré. Vous pouvez en ajouter un autre ou rechercher ses trains.');
+    feedback('✓ Déplacement enregistré');
    }catch(error){feedback(error.message,true);}
    finally{submit.disabled=false;}
   });
