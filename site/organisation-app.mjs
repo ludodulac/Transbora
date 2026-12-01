@@ -318,7 +318,7 @@ function tutorialSaved(type){
  if(tutorialSteps[tutorialIndex]?.type!==type)return;
  tutorialIndex++;
  const next=tutorialSteps[tutorialIndex];
- if(next&&next.panel!==state.tab)showTab(next.panel);
+ if(next){if(next.panel!==state.tab)showTab(next.panel);}
  else {tutorialIndex=-1;feedback('Tutoriel de démarrage terminé.');}
  renderTutorial();
 }
