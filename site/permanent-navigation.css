@@ -74,3 +74,9 @@
 #tutorial-guide:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;background:#fff8df;border:1px solid #e3c66e;border-radius:8px;font-size:.85rem;flex:0 0 auto}
 #tutorial-guide span{flex:1;min-width:100px}
 .tutorial-target{outline:3px solid #d59b16!important;outline-offset:2px}
+
+#global-feedback.save-toast:not([hidden]){position:fixed;z-index:10000;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);margin:0;padding:10px 16px;border-radius:12px;box-shadow:0 4px 18px #0002;pointer-events:none}
+#global-feedback.toast-enter{animation:tb-toast-in .22s ease-out}
+@keyframes tb-toast-in{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){#global-feedback.toast-enter{animation:none}}
+.participant-chip{flex-wrap:wrap}
