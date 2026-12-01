@@ -189,7 +189,7 @@ export function createRehearsalApi(store,{cleanExamples=false}={}){
    if(prev&&prev.participationId!==record.participationId)die('Déplacement associé à une autre personne.');
    row={...row,participationId:participation.id,direction:record.direction,
      origin,destination,targetDate:record.targetDate,targetTime:time,
-     customized:record.customized===true,note:str(record.note,400)};
+     mode:['rail','walking','transit','taxi'].includes(record.mode)?record.mode:'rail',customized:record.customized===true,note:str(record.note,400)};
   }else if(type==='option'){
    get('participation',record.participationId);
    if(!['A','R'].includes(record.direction)||!date(record.travelDate)||!cents(record.estimatedCents)||!Array.isArray(record.legs)||!record.legs.length)die('Option invalide.');
