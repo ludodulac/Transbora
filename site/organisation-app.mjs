@@ -283,7 +283,12 @@ $('permanent-local')?.addEventListener('click',e=>{
 const tutorialSteps=[
  {panel:'people',target:'add-person-btn',type:'person',instruction:'Ajoutez un artiste et enregistrez sa fiche.'},
  {panel:'events',target:'add-event-btn',type:'event',instruction:'Créez un événement et enregistrez-le.'},
- {panel:'events',target:'add-event-btn',type:'participation',instruction:'Ouvrez votre événement et inscrivez un artiste.'}
+ {panel:'events',target:'participation-form',type:'participation',instruction:'Inscrivez un artiste à votre événement.'},
+ {panel:'search',target:'search-event-select',type:'routes',instruction:'Choisissez un événement et recherchez ses trajets.'},
+ {panel:'search',target:'search-frame',type:'links',instruction:'Créez les liens de choix des artistes.'},
+ {panel:'answers',target:'panel-answers',type:'choice',instruction:'Enregistrez un choix ou attendez une réponse réelle.'},
+ {panel:'bookings',target:'panel-bookings',type:'booking',instruction:'Enregistrez un billet réellement acheté.'},
+ {panel:'overview',target:'month-display',type:'month',instruction:'Consultez le mois puis terminez le tutoriel.'}
 ];
 let tutorialIndex=-1;
 function renderTutorial(){
@@ -293,7 +298,8 @@ function renderTutorial(){
  if(!step)return;
  $('tutorial-progress').textContent=(tutorialIndex+1)+' / '+tutorialSteps.length;
  $('tutorial-instruction').textContent=step.instruction;
- if(step.type!=='participation')$(step.target)?.classList.add('tutorial-target');
+ $(step.target)?.classList.add('tutorial-target');
+ $('tutorial-stop').textContent=step.type==='month'?'Terminer':'Quitter';
 }
 $('tutorial-start').addEventListener('click',()=>{
  if(!window.confirm('Le tutoriel utilise vos vraies données. Continuer ?'))return;
@@ -304,7 +310,7 @@ function tutorialSaved(type){
  if(tutorialSteps[tutorialIndex]?.type!==type)return;
  tutorialIndex++;
  const next=tutorialSteps[tutorialIndex];
- if(next)showTab(next.panel);
+ if(next&&next.panel!==state.tab)showTab(next.panel);
  else {tutorialIndex=-1;feedback('Tutoriel de démarrage terminé.');}
  renderTutorial();
 }
@@ -509,6 +515,7 @@ window.addEventListener('message',async event=>{
      'les choix nº 1 et nº 2 se mettent à jour automatiquement.';
    event.source.postMessage({type:'transbora:shared-native-link-result',
     eventId:event.data.eventId,ok:true},location.origin);
+   tutorialSaved('links');
   }catch(error){
    const message=String(error.message||'Liaison indisponible').slice(0,260);
    $('search-context').textContent='⚠ Liens non reliés : '+message;
@@ -531,6 +538,7 @@ window.addEventListener('message',async event=>{
      imported+=r.imported;alreadyPresent+=r.alreadyPresent;
     }
     await reload();
+    if(imported+alreadyPresent>0)tutorialSaved('routes');
     $('search-context').textContent='✅ '+imported+' trajet(s) ajoutés, '+alreadyPresent+
      ' déjà présents. Prix et places à vérifier.';
    }catch(error){
@@ -558,6 +566,7 @@ window.addEventListener('message',async event=>{
   $('search-context').textContent='✅ '+result.imported+
     ' trajet(s) enregistrés dans cet événement, '+result.alreadyPresent+
     ' déjà présent(s). Les réponses seront visibles dans « Réponses ».';
+  if(result.imported+result.alreadyPresent>0)tutorialSaved('routes');
   // Do not leave the search iframe: the organizer may still be sending links.
  }catch(error){$('search-context').textContent='⚠ Import impossible : '+error.message;}
 });
@@ -574,6 +583,8 @@ async function syncOneNativeEvent(eventId,{refresh=true}={}){
  // amount or external personal data is copied into the local workbench.
  const result=await api('sync_native_answers',{mapping,report});
  if(refresh)await reload();
+ if(tutorialSteps[tutorialIndex]?.type==='links')tutorialSaved('links');
+ if(result.synced>0)tutorialSaved('choice');
  return result;
 }
 /* Production receives instant server-side artist submissions.
@@ -600,6 +611,7 @@ async function refreshNativeChoices(){
    hint.textContent=r.linked?
     '✅ Réponses reliées : les choix nº 1 et nº 2 se mettent à jour automatiquement.':
     'Aucun lien de choix';
+   if(r.synced>0)tutorialSaved('choice');
    if(r.choicesRevision!==state.lastRemoteChoiceRevision||r.synced){
     state.lastRemoteChoiceRevision=r.choicesRevision;
     await reload();
