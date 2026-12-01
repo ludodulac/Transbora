@@ -1372,7 +1372,31 @@ function renderMonthly(){
    }
   });
   host.append(tr);
-  mobile.append(monthlyMobileCard(row));
+
+ }
+ const groups=new Map();
+ for(const row of result.rows){
+  if(!groups.has(row.eventId))groups.set(row.eventId,new Map());
+  const artists=groups.get(row.eventId);
+  if(!artists.has(row.personId))artists.set(row.personId,[]);
+  artists.get(row.personId).push(row);
+ }
+ for(const [eventId,artists] of groups){
+  const event=byId('event',eventId),section=node('details','month-event-group');
+  section.append(node('summary',null,(event?fmtDate(event.startDate)+' · '+event.title:eventId)));
+  for(const rows of artists.values()){
+   const person=node('details','month-artist-group');
+   person.append(node('summary',null,rows[0].person));
+   for(const row of rows){
+    const button=node('button','month-compact-route');
+    button.type='button';
+    button.textContent=fmtDate(row.date)+' · '+row.direction+' · '+row.from+' → '+row.to+' · '+[row.departure,row.arrival].filter(Boolean).join(' → ')+' · '+monthStage(row).label;
+    button.addEventListener('click',()=>openMonthDetail(row,button));
+    person.append(button);
+   }
+   section.append(person);
+  }
+  mobile.append(section);
  }
  if(!result.rows.length){
   const tr=node('tr'),td=node('td','month-empty','Aucun déplacement');
@@ -1381,6 +1405,7 @@ function renderMonthly(){
  }
  const personId=$('month-person').value;
  $('person-sheet-actions').hidden=!personId;
+ $('view-person-month').hidden=!personId;
  $('person-sheet-title').textContent=personId?displayPerson(personId)+' · '+month:'';
 }
 $('month-jump-toggle').addEventListener('click',()=>{
@@ -1445,6 +1470,7 @@ async function renderBudget(){
  const now=new Date();
  const month=$('month-filter').value||(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')),
   events=items('event').filter(e=>e.startDate.startsWith(month));
+ $('budget-month-display').textContent=monthTitle(month);
  const host=$('budget-output'),standalone=$('budget-standalone');
  host.replaceChildren();standalone.replaceChildren();
  if(!events.length){
@@ -1464,7 +1490,7 @@ async function renderBudget(){
   standalone.append(c.cloneNode(true));
  }
 }
-for(const [id,step] of [['month-prev',-1],['month-next',1]]){
+for(const [id,step] of [['month-prev',-1],['month-next',1],['budget-prev',-1],['budget-next',1]]){
  $(id).addEventListener('click',()=>{
   $('month-filter').value=moveMonth($('month-filter').value,step);
   $('month-filter').dispatchEvent(new window.Event('change'));
