@@ -692,6 +692,9 @@ function openPersonEditor(person=null){
  const form=$('person-form');form.reset();
  delete form.dataset.recordId;delete form.dataset.expectedUpdatedAt;
  setCardsFromSaved(person?.reductionCards||'');
+ const parts=(person?.name||'').trim().split(/\s+/);
+ form.elements.firstName.value=person?.firstName||parts[0]||'';
+ form.elements.lastName.value=person?.lastName||parts.slice(1).join(' ');
  for(const field of ['name','departure','email','phone','preferences'])
   form.elements[field].value=person?.[field]||'';
  if(person){
@@ -704,7 +707,7 @@ function openPersonEditor(person=null){
   person?'Enregistrer les modifications':'Enregistrer la personne';
  $('person-editor').hidden=false;$('person-editor-backdrop').hidden=false;
  rememberEditor('person-form');
- form.elements.name.focus();
+ form.elements.firstName.focus();
 }
 // Keep the end-date calendar on the selected start date, without replacing
 // a deliberately chosen multi-day end date.
@@ -774,7 +777,7 @@ function openEventEditor(event=null){
      const proposals=items('option').filter(o=>o.participationId===participant.id);
      if(!proposals.length){feedback('Aucune proposition à transmettre.',true);return;}
      const person=byId('person',participant.personId);
-     const lines=['Salut '+(person?.name||'')+',','','Voici les propositions de trajet pour '+event.title+' :',''];
+     const lines=['Salut '+(person?.firstName||person?.name?.trim().split(/\s+/)[0]||'')+',','','Voici les propositions de trajet pour '+event.title+' :',''];
      for(const [i,o] of proposals.entries()){
       lines.push((i+1)+'. '+(o.direction==='R'?'Retour':'Aller')+' — '+fmtDate(o.travelDate));
       for(const leg of o.legs||[])lines.push(leg.from+' '+(leg.departure||'')+' → '+leg.to+' '+(leg.arrival||''));
@@ -1583,7 +1586,7 @@ function bindForm(id,create){
  });
 }
 bindForm('person-form',fd=>({type:'person',record:{
- name:val(fd,'name'),departure:val(fd,'departure'),
+ name:[val(fd,'firstName'),val(fd,'lastName')].filter(Boolean).join(' ')||val(fd,'name'),firstName:val(fd,'firstName'),lastName:val(fd,'lastName'),departure:val(fd,'departure'),
  email:val(fd,'email'),phone:val(fd,'phone'),
  reductionCards:val(fd,'reductionCards'),preferences:val(fd,'preferences')}}));
 bindForm('event-form',fd=>({type:'event',record:{
