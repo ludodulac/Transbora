@@ -775,20 +775,36 @@ function openEventEditor(event=null){
      if(showTab('travels')===false)return;
      needPlanner.openNeedEditor(null,participant);
     });
-    const copy=node('button','outline','Copier les propositions');copy.type='button';
+    const copy=node('button','outline','Préparer le message');copy.type='button';
     copy.addEventListener('click',async()=>{
      const proposals=items('option').filter(o=>o.participationId===participant.id);
      if(!proposals.length){feedback('Aucune proposition à transmettre.',true);return;}
+     const dialog=node('dialog','proposal-dialog');
+     const title=node('h3',null,'Propositions à transmettre');
+     dialog.append(title);
+     const selected=[];
+     for(const o of proposals){
+      const label=node('label','proposal-selection'),check=node('input');check.type='checkbox';check.checked=true;
+      label.append(check,node('span',null,fmtDate(o.travelDate)+' · '+(o.legs?.[0]?.departure||'')+' '+(o.legs?.[0]?.from||'')+' → '+(o.legs?.at(-1)?.to||'')+' '+(o.legs?.at(-1)?.arrival||'')));
+      selected.push([o,check]);dialog.append(label);
+     }
+     const confirm=node('button','primary','Copier le message'),cancel=node('button','outline','Annuler');
+     confirm.type=cancel.type='button';dialog.append(confirm,cancel);document.body.append(dialog);
+     dialog.addEventListener('close',()=>dialog.remove());cancel.onclick=()=>dialog.close();
+     confirm.onclick=async()=>{
+     const chosen=selected.filter(([,check])=>check.checked).map(([o])=>o);
+     if(!chosen.length){feedback('Sélectionnez une proposition.',true);return;}
      const person=byId('person',participant.personId);
      const lines=['Salut '+(person?.firstName||person?.name?.trim().split(/\s+/)[0]||'')+',','','Voici les propositions de trajet pour '+event.title+' :',''];
-     for(const [i,o] of proposals.entries()){
+     for(const [i,o] of chosen.entries()){
       lines.push((i+1)+'. '+(o.direction==='R'?'Retour':'Aller')+' — '+fmtDate(o.travelDate));
       for(const leg of o.legs||[])lines.push(leg.from+' '+(leg.departure||'')+' → '+leg.to+' '+(leg.arrival||''));
       lines.push('');
      }
      lines.push('Dis-moi quelle proposition te convient le mieux. Merci !');
-     try{await navigator.clipboard.writeText(lines.join('\n'));feedback('Message copié.');}
+     try{await navigator.clipboard.writeText(lines.join('\n'));dialog.close();feedback('Message copié.');}
      catch{feedback('Copie impossible sur ce navigateur.',true);}
+     };dialog.showModal();
     });
     chip.append(edit,add,copy);
    }
