@@ -160,7 +160,7 @@ export function createRehearsalApi(store,{cleanExamples=false}={}){
   let row={...base};
   if(type==='person'){
    if(!str(record.name))die('Nom obligatoire.');
-   for(const field of ['name','departure','email','phone','reductionCards','preferences'])row[field]=str(record[field],field==='preferences'?600:200);
+   for(const field of ['name','firstName','lastName','departure','email','phone','reductionCards','preferences'])row[field]=str(record[field],field==='preferences'?600:200);
   }else if(type==='event'){
    if(!str(record.title)||!date(record.startDate)||!cents(record.budgetCents))die('Événement invalide.');
    for(const field of ['title','startDate','destination','theater'])row[field]=str(record[field],160);
