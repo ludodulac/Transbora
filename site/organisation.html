@@ -102,7 +102,7 @@
     <label>Artiste<select id="month-person" aria-label="Filtrer les déplacements par artiste"></select></label>
     <button class="secondary" id="view-person-month" type="button">Voir la fiche</button>
    </div>
-   <details class="docs-disclosure"><summary>⬇ Documents PDF</summary>
+   <details class="docs-disclosure"><summary>⬇ Exporter</summary>
     <div class="month-export-actions">
      <button class="outline" id="download-month-pdf" type="button">⬇ Télécharger le mois (PDF)</button>
      <button class="outline" id="print-month" type="button">🖨 Imprimer le mois</button>
@@ -236,7 +236,7 @@
  </section>
  <section id="panel-budget" class="tab-panel" hidden>
   <h2>Budgets</h2>
-  <label>Mois affiché<input id="budget-month-filter" type="month"></label>
+  <div class="month-nav"><button id="budget-prev" type="button" aria-label="Mois précédent">‹</button><strong id="budget-month-display"></strong><button id="budget-next" type="button" aria-label="Mois suivant">›</button></div><input id="budget-month-filter" type="month" hidden>
   <div id="budget-standalone" class="cards"></div>
  </section>
  <section id="panel-bookings" class="tab-panel" hidden>
