@@ -419,6 +419,7 @@ function openIntegratedSearch(eventId,needId=null){
  if(!event)throw Error('Événement inconnu.');
  const need=needId?byId('need',needId):null;
  if(needId&&!need)throw Error('Déplacement introuvable.');
+ if(need?.mode&&need.mode!=='rail')throw Error('Ce déplacement ne nécessite pas de recherche ferroviaire.');
  const roster={event,people:items('person'),participations:items('participation'),need};
 
  state.sharedHandoff=state.demo?null:buildSearchHandoff(roster);
@@ -451,6 +452,7 @@ function openIntegratedSearch(eventId,needId=null){
 }
 $('search-batch-needs').addEventListener('click',()=>{
  const selected=items('need').filter(n=>{
+  if(n.mode&&n.mode!=='rail')return false;
   const part=byId('participation',n.participationId);
   return part&&part.active!==false&&
    (!$('travel-event-filter').value||part.eventId===$('travel-event-filter').value)&&
@@ -1106,7 +1108,7 @@ function renderEverything(){
   const event=byId('event',participation.eventId);
   if(!event)continue;
   const records=items('choice').filter(x=>x.participationId===participation.id);
-  const linkedNeeds=items('need').filter(n=>n.participationId===participation.id);
+  const linkedNeeds=items('need').filter(n=>n.participationId===participation.id&&(!n.mode||n.mode==='rail'));
   const lines=['Événement : '+event.title];
   const scopes=linkedNeeds.length?
     linkedNeeds.map(n=>({needId:n.id,direction:n.direction,label:
