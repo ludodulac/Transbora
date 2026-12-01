@@ -1196,6 +1196,7 @@ function moveMonth(month,step){
  return date.getUTCFullYear()+'-'+String(date.getUTCMonth()+1).padStart(2,'0');
 }
 function monthStage(row){
+ if(row.mode&&row.mode!=='rail')return {label:({walking:'À pied',transit:'Bus / métro / tram',taxi:'Taxi'})[row.mode]||'Transport local',tone:'neutral'};
  if(row.pending)return {label:'À rechercher',tone:'urgent'};
  if(row.filed)return {label:'Billet classé',tone:'done'};
  if(row.paid)return {label:'Billet acheté',tone:'done'};
@@ -1540,7 +1541,7 @@ async function updateInheritedNeeds(type,id){
  for(const participation of links){
   const event=byId('event',participation.eventId);
   const person=byId('person',participation.personId);
-  for(const need of items('need').filter(n=>n.participationId===participation.id&&!n.customized)){
+  for(const need of items('need').filter(n=>n.participationId===participation.id&&!n.customized&&(!n.mode||n.mode==='rail'))){
    const defaults=defaultTravelNeed(event,person,need.direction);
    if(!defaults||!defaults.targetDate||!defaults.targetTime||
       !defaults.origin||!defaults.destination)continue;
