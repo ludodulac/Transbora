@@ -1,3 +1,4 @@
+import {monthlyHtml} from './organizer-monthly-export.mjs';
 import {SPACES,createNavigation} from './permanent-navigation.mjs';
 /** TRANSBORA — organizer workbench. All user content uses textContent. */
 import {createRehearsalApi} from './organizer-rehearsal.mjs';
@@ -1421,6 +1422,11 @@ $('month-filter').addEventListener('change',()=>{
 $('month-person').addEventListener('change',()=>{
  renderMonthly();
  $('month-output').hidden=true;
+});
+$('download-month-html').addEventListener('click',()=>{
+ const register=monthLedger(registerData(),$('month-filter').value);
+ const url=URL.createObjectURL(new Blob([monthlyHtml(register)],{type:'text/html;charset=utf-8'}));
+ const link=node('a');link.href=url;link.download='TRANSBORA-'+register.month+'.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);feedback('Dossier téléchargé.');
 });
 function downloadMonthPdf(person=false){
  const register=person?
