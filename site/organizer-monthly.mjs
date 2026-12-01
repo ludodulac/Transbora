@@ -64,7 +64,7 @@ export function monthLedger(data,month,personId=''){
    departure:need.direction==='R'?time(need.targetTime):'',
    arrival:need.direction==='A'?time(need.targetTime):'',legs:[],
    choiceRank:null,choiceOrigin:null,cart:false,paid:false,filed:false,
-   stage:'À rechercher',paidCents:null,estimateCents:null,
+   stage:need.mode&&need.mode!=='rail'?'Déplacement local':'À rechercher',mode:need.mode||'rail',paidCents:null,estimateCents:null,
    source:null,receiptReference:null,pending:true});
  }
  for(const part of parts.values()){
