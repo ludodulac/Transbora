@@ -1,4 +1,4 @@
-import {monthlyHtml} from './organizer-monthly-export.mjs';
+import {monthlyHtml,ledgerXlsx} from './organizer-monthly-export.mjs';
 import {SPACES,createNavigation} from './permanent-navigation.mjs';
 /** TRANSBORA — organizer workbench. All user content uses textContent. */
 import {createRehearsalApi} from './organizer-rehearsal.mjs';
@@ -1441,6 +1441,15 @@ $('month-filter').addEventListener('change',()=>{
 $('month-person').addEventListener('change',()=>{
  renderMonthly();
  $('month-output').hidden=true;
+});
+$('download-month-xlsx').addEventListener('click',async()=>{
+ const button=$('download-month-xlsx');button.disabled=true;
+ try{
+  const register=monthLedger(registerData(),$('month-filter').value);
+  const bytes=await ledgerXlsx(register);
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const link=node('a');link.href=url;link.download='TRANSBORA-'+register.month+'.xlsx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);feedback('Excel téléchargé.');
+ }catch(error){feedback(error.message,true);}finally{button.disabled=false;}
 });
 $('download-month-html').addEventListener('click',()=>{
  const register=monthLedger(registerData(),$('month-filter').value);
