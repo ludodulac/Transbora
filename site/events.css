@@ -443,3 +443,9 @@ border-radius:9px;padding:9px 10px;font-size:.86rem;font-weight:750;color:#7b460
   border:1px solid #b3d7bf;background:#eaf7ed;color:#235f37;font-size:.84rem;font-weight:760}
 
 .history-created{font-size:.82rem;color:#617980;line-height:1.5;margin:0 0 14px}
+
+/* Completed events and advanced settings stay out of the active queue. */
+.history-section-label{margin:10px 0 2px;font-size:1.04rem}
+.history-archived{margin-top:12px}
+.history-archived .history-list{padding:8px 10px 10px}
+.history-archived .history-card{border-color:#e4e9ec}

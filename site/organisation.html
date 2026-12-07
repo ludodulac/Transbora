@@ -6,7 +6,10 @@
 <title>Espace organisation — TRANSBORA</title>
 <link rel="stylesheet" href="./organisation.css">
 <script src="./organisation-app.mjs" type="module"></script>
-</head><body>
+<link rel="stylesheet" href="./workflow-nav.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#14273b">
+</head><body class="workflow-layout">
 <header class="head"><a href="./events.html" class="brand">🚆 TRANSBORA</a><span>Organisation · aperçu</span></header>
 <main class="shell">
 <section id="login-panel" class="panel auth" hidden>
@@ -18,7 +21,7 @@
   <label>Mot de passe<input type="password" name="password" id="auth-password" required minlength="12" autocomplete="current-password"></label>
   <div id="bootstrap-fields" hidden>
     <label>Nom de l'organisation<input name="organizationName" maxlength="100"></label>
-    <label>Code d'initialisation Netlify<input name="setupKey" type="password" autocomplete="off"></label>
+    <label>Code d'initialisation<input name="setupKey" type="password" autocomplete="off"></label>
   </div>
   <button class="primary" id="auth-submit">Se connecter</button>
  </form>
@@ -32,8 +35,9 @@
 <section id="private-panel" hidden>
  <div class="masthead"><div><p class="eyebrow">TABLEAU DE BORD PRIVÉ</p><h1 id="company-name">Mon organisation</h1><p class="muted">Événements, personnes, billets et notes au même endroit.</p></div>
  <div><span id="user-identity" class="identity"></span><button id="logout" class="outline" type="button">Déconnexion</button></div></div>
- <div id="demo-warning" class="notice" hidden>🧪 <strong>Mode essai immédiat.</strong> Sophie et Michel sont des exemples fictifs. Les modifications restent sur ce navigateur et ne sont pas partagées. N’utilisez pas de données personnelles réelles.</div>
- <div class="notice">🧪 <strong>Version pilote indépendante</strong> : les événements déjà créés sur le site de recherche ne sont pas encore importés automatiquement. <a href="./mes-evenements.html">Accéder à mes anciens dossiers ↗</a></div>
+ <div id="demo-warning" class="notice" hidden>🧪 <strong>Mode essai immédiat.</strong> Sophie et Michel sont des exemples fictifs. Les modifications restent sur ce navigateur et ne sont pas partagées. N’utilisez pas de données personnelles réelles. <a href="./organisation.html?connexion">Accéder à la connexion</a></div>
+ <details class="org-fold"><summary>Dossiers de recherche séparés</summary>
+ <p class="muted">Les événements créés avec la recherche restent dans <a href="./mes-evenements.html">Mes événements</a>.</p></details>
  <nav id="tabs" class="tabs" aria-label="Espaces de travail">
   <button type="button" data-tab="overview" aria-current="page">📅 Le mois</button>
   <button type="button" data-tab="people">👥 Personnes</button>
@@ -44,6 +48,8 @@
  </nav>
  <p id="global-feedback" class="feedback" role="status" hidden></p>
  <section id="panel-overview" class="tab-panel">
+  <div class="org-next" aria-label="Prochaine action"><strong id="org-next-label">Prochaine action</strong>
+  <button id="org-next-button" type="button" class="secondary">Voir les événements</button></div>
   <h2>Vue mensuelle</h2><div class="row">
   <label>Mois<input type="month" id="month-filter"></label>
   <label>Personne<select id="month-person"></select></label>
@@ -53,6 +59,7 @@
  </section>
  <section id="panel-people" class="tab-panel" hidden>
   <h2>Répertoire des personnes</h2><p class="muted">Une fiche stable, des préférences et des notes conservées.</p>
+  <details class="org-fold" id="person-editor"><summary>＋ Ajouter ou modifier une fiche</summary>
   <form id="person-form" class="form-grid panel nested">
    <label>Nom *<input name="name" required maxlength="100" placeholder="Sophie Test"></label>
    <label>Gare ou ville habituelle<input name="departure" maxlength="150" placeholder="Paris"></label>
@@ -62,10 +69,12 @@
    <label>Préférences de voyage<input name="preferences" maxlength="600"></label>
    <button class="primary">Enregistrer la personne</button>
   </form>
+  </details>
   <div id="people-output" class="cards"></div>
  </section>
  <section id="panel-events" class="tab-panel" hidden>
   <h2>Événements</h2>
+  <details class="org-fold" id="event-editor"><summary>＋ Ajouter ou modifier un événement</summary>
   <form id="event-form" class="form-grid panel nested">
    <label>Titre *<input name="title" required maxlength="120"></label>
    <label>Date *<input name="startDate" type="date" required></label>
@@ -74,12 +83,14 @@
    <label>Enveloppe transport (€)<input name="budgetEuros" type="number" step=".01" min="0" placeholder="750"></label>
    <button class="primary">Enregistrer l'événement</button>
   </form>
-  <h3>Inscrire une personne à un événement</h3>
+  </details>
+  <details class="org-fold" id="participation-editor"><summary>＋ Ajouter un participant</summary>
   <form id="participation-form" class="row panel nested">
    <label>Événement<select name="eventId" required></select></label>
    <label>Personne<select name="personId" required></select></label>
    <button class="secondary">Ajouter</button>
   </form>
+  </details>
   <div id="events-output" class="cards"></div>
  </section>
  <section id="panel-travels" class="tab-panel" hidden>
@@ -145,4 +156,10 @@
  </section>
 </section>
 </main><footer>TRANSBORA · Les horaires, tarifs, places et paniers externes restent à vérifier avant achat.</footer>
+<nav class="workflow-nav" aria-label="Navigation principale">
+<a href="./index.html"><span aria-hidden="true">🏠</span>Accueil</a>
+<a href="./mes-evenements.html"><span aria-hidden="true">📂</span>Dossiers</a>
+<a href="./recherche.html"><span aria-hidden="true">🚆</span>Recherche</a>
+<a href="./organisation.html" aria-current="page"><span aria-hidden="true">👥</span>Équipe</a>
+</nav>
 </body></html>

@@ -1,0 +1,17 @@
+{
+  "id": "./organisation.html",
+  "name": "Transbora",
+  "short_name": "Transbora",
+  "description": "Préparer les trajets et suivre les réponses des voyageurs.",
+  "lang": "fr",
+  "start_url": "./organisation.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#14273b",
+  "background_color": "#f0f4f8",
+  "icons": [
+    {"src": "./icons/train-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./icons/train-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "./icons/train-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

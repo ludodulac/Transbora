@@ -1,3 +1,4 @@
+import {eventBuckets} from './workflow-ui.mjs';
 import {api} from './native-choices.mjs';
 import {readHistory,registerHistory,parseOwnerLink,ownerUrl} from './event-history.mjs';
 
@@ -24,11 +25,12 @@ function refreshList(){
     const help=node('p',null,'Créez un événement ou ajoutez un ancien dossier avec son lien de suivi ci-dessous.');
     empty.append(help);host.append(empty);return;
   }
-  data.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  for(const item of data){
+  // Compare calendar dates in the event timezone, independent of phone location.
+  const {active,finished}=eventBuckets(data);
+  function cardFor(item,done){
     const card=node('article','history-card');
     const heading=node('h2',null,item.title);
-    const period=new Date(item.endDate+'T23:59:59').getTime()<Date.now()?'Passé':'À venir';
+    const period=done?'Terminé':'Actif';
     const badge=node('span','history-badge',period);
     const info=node('p','history-details',(item.destination||'Lieu non précisé')+
       ' · '+date(item.startDate)+(item.endDate!==item.startDate?' au '+date(item.endDate):'')+
@@ -45,7 +47,17 @@ function refreshList(){
     const link=node('a','primary history-open','Ouvrir le dossier →');
     link.href=ownerUrl(item.eventId,item.ownerKey,location.href);
     card.append(heading,badge,info,link);
-    host.append(card);
+    return card;
+  }
+  host.append(node('h2','history-section-label','Actifs · '+active.length));
+  if(!active.length)host.append(node('p','muted','Aucun événement actif.'));
+  active.forEach(item=>host.append(cardFor(item,false)));
+  if(finished.length){
+    const archived=node('details','settings-fold history-archived');
+    archived.append(node('summary',null,'Terminés · '+finished.length));
+    const grid=node('div','history-list');
+    finished.forEach(item=>grid.append(cardFor(item,true)));
+    archived.append(grid);host.append(archived);
   }
 }
 async function addExisting(link){

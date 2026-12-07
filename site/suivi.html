@@ -1,18 +1,35 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Réponses — Transbora</title><link rel="stylesheet" href="./choice-pages.css">
-<script type="module" src="./suivi-app.mjs"></script></head><body>
+<script type="module" src="./suivi-app.mjs"></script><link rel="stylesheet" href="./workflow-nav.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#14273b">
+<script type="module" src="./install-app.mjs"></script>
+</head><body class="workflow-layout">
 <header class="top"><div class="shell"><a href="./index.html" class="logo">🚆 Transbora</a><span>Suivi des réservations</span></div></header>
 <main class="shell"><div class="lead"><span class="tag">ESPACE ORGANISATEUR</span><h1 id="heading">Réponses reçues</h1><p id="description"></p></div>
 <div id="feedback" class="alert" role="status">Chargement…</div>
+<section id="result" hidden>
+<section class="follow-up-board" aria-label="Prochaine action">
+<p id="work-progress"></p><progress id="answer-progress" aria-label="Réponses reçues"></progress>
+<p id="next-work"></p><button id="next-work-button" type="button" class="key-action" hidden></button>
+</section>
+<div class="travel-heading"><h2>Voyageurs</h2><button type="button" id="reload">↻ Actualiser</button></div>
+<div id="summary" class="summary"></div>
+<details class="follow-up-fold" id="share-settings"><summary>Liens et options du dossier</summary>
 <div class="action-row" id="toolbar" hidden>
-<button type="button" id="reload">↻ Actualiser</button><button id="download" type="button">⬇ Télécharger le suivi CSV</button>
+<button id="download" type="button">⬇ Télécharger le suivi CSV</button>
 <button id="copy-links" type="button">📋 Copier tous les liens</button></div>
-<section id="result" hidden><h2>Voyageurs</h2><div id="summary" class="summary"></div>
 <h2>Liens à envoyer</h2>
 <p id="current-share-mode" class="share-mode-label"></p>
 <div id="links" class="links"></div>
 <button id="change-mode" class="change-mode-action" type="button">↔ Changer le type de lien</button>
 <p class="footnote share-mode-explain">Changer de type désactive les anciens liens, mais conserve les choix déjà reçus et le même dossier.</p>
-<div class="action-row"><button id="remove" type="button" class="danger">Supprimer ce dossier</button></div></section>
-<p class="footnote">Cette page est privée : ne partagez pas son adresse. Les réservations doivent être effectuées auprès des transporteurs.</p></main></body></html>
+<div class="action-row"><button id="remove" type="button" class="danger">Supprimer ce dossier</button></div></details></section>
+<p class="footnote">Cette page est privée : ne partagez pas son adresse. Les réservations doivent être effectuées auprès des transporteurs.</p></main><nav class="workflow-nav" aria-label="Navigation principale">
+<a href="./index.html"><span aria-hidden="true">🏠</span>Accueil</a>
+<a href="./mes-evenements.html" aria-current="page"><span aria-hidden="true">📂</span>Dossiers</a>
+<a href="./recherche.html"><span aria-hidden="true">🚆</span>Recherche</a>
+<a href="./organisation.html"><span aria-hidden="true">👥</span>Équipe</a>
+</nav>
+</body></html>

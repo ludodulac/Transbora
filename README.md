@@ -111,3 +111,9 @@ Utilise le GTFS SNCF officiel et l'[API catalogue data.gouv.fr](https://www.data
 - Ne jamais inventer les horaires, les places ou les prix.
 - Aucune donnée client nominative n'est nécessaire au prototype.
 - Le code et les données générées sont publiés en open source sous réserve des licences des jeux de données ; ne pas confondre la licence des données et celle du code.
+
+## Essai de migration Cloudflare
+
+Sur la branche expérimentale : [installation locale, aperçu et bilan](docs/essai-cloudflare.md).
+[Audit des sources, quotas et dépendances Netlify](docs/cloudflare-audit.md).
+La production et ses données ne sont pas modifiées par cet essai.

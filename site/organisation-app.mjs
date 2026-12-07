@@ -1,4 +1,6 @@
 /** TRANSBORA — organizer workbench. All user content uses textContent. */
+if(typeof globalThis.addEventListener==='function')import('./install-app.mjs').catch(()=>{});
+import {parisCalendarDate,eventBuckets} from './workflow-ui.mjs';
 import {createRehearsalApi} from './organizer-rehearsal.mjs';
 const $=id=>document.getElementById(id);
 const state={user:null,data:{},mode:'login',tab:'overview',demo:false};
@@ -47,7 +49,7 @@ function showMode(mode){
  $('auth-title').textContent=mode==='bootstrap'?'Créer un espace organisateur':
   mode==='invite'?'Accepter votre invitation':'Retrouver mon organisation';
  $('auth-description').textContent=mode==='bootstrap'?
-  'Initialisation unique de votre compagnie. Utilisez le code privé configuré sur Netlify.':
+  'Initialisation unique de votre compagnie. Utilisez le code privé fourni pour l’installation.':
   mode==='invite'?'Choisissez votre mot de passe pour rejoindre votre équipe.':
   'Connectez-vous avec votre adresse et votre mot de passe.';
  $('auth-submit').textContent=mode==='bootstrap'?'Créer mon organisation':
@@ -128,9 +130,15 @@ function refreshNoteTargets(){
   .map(p=>[p.id,p.name||p.title]));
 }
 $('note-form').elements.targetType.addEventListener('change',refreshNoteTargets);
-async function reload(){
+async function reload({selectMonth=false}={}){
  const results=await Promise.all(kinds.map(type=>api('list',{type})));
  for(let i=0;i<kinds.length;i++)state.data[kinds[i]]=results[i].items||[];
+ if(selectMonth){
+  const events=eventBuckets(items('event'));
+  const current=parisCalendarDate().slice(0,7);
+  const closest=(events.active[0]||events.finished[0])?.startDate?.slice(0,7);
+  $('month-filter').value=items('event').some(event=>event.startDate.startsWith(current))?current:closest||current;
+ }
  fillSelects();renderEverything();
 }
 async function connect(){
@@ -146,8 +154,7 @@ async function connect(){
  $('logout').hidden=state.demo;
  $('team-secret-hint').hidden=!state.demo;
  $('user-identity').textContent=state.demo?'Essai sur cet appareil (non partagé)':$('user-identity').textContent;
- $('month-filter').value=new Date().toISOString().slice(0,7);
- await reload();showTab('overview');
+ await reload({selectMonth:true});showTab('overview');
 }
 function showTab(tab){
  state.tab=tab;
@@ -168,14 +175,43 @@ function card(title,lines=[]){
  for(const line of lines)item.append(node('p',null,line));
  return item;
 }
+function renderNext(events){
+ const label=$('org-next-label'),button=$('org-next-button');
+ const e=events.active[0];
+ const go=(tab,target,formName,selectName,value)=>{
+  showTab(tab);
+  if(target)$(target).open=true;
+  if(formName)$(formName).elements[selectName].value=value;
+  const panel=$('panel-'+tab);
+  if(panel){panel.setAttribute('tabindex','-1');panel.focus();}
+ };
+ if(!e){
+  label.textContent='Prochaine action : créer un événement';
+  button.textContent='Créer';button.onclick=()=>go('events','event-editor');return;
+ }
+ const assigned=items('participation').filter(p=>p.eventId===e.id);
+ if(!assigned.length){
+  label.textContent='Ajouter les participants · '+e.title;
+  button.textContent='Ajouter';button.onclick=()=>go('events','participation-editor','participation-form','eventId',e.id);return;
+ }
+ const firstWithout=assigned.find(p=>!items('option').some(o=>o.participationId===p.id));
+ if(firstWithout){
+  label.textContent='Préparer un trajet · '+displayPerson(firstWithout.personId);
+  button.textContent='Préparer';button.onclick=()=>go('travels',null,'option-form','participationId',firstWithout.id);return;
+ }
+ label.textContent='Vérifier les trajets · '+e.title;
+ button.textContent='Voir les trajets';button.onclick=()=>go('travels');
+}
 function renderEverything(){
  const people=$('people-output');people.replaceChildren();
  for(const p of items('person')){
-  const c=card(p.name,[p.departure||'Gare non renseignée',
-    p.reductionCards?'Cartes : '+p.reductionCards:'']);
+  const c=node('details','card compact-person');
+  c.append(node('summary',null,p.name+' · '+(p.departure||'Gare non renseignée')));
+  if(p.reductionCards)c.append(node('p','tiny','Cartes : '+p.reductionCards));
   if(p.preferences)c.append(node('p','tiny',p.preferences));
   const edit=node('button','item-action','Modifier la fiche');
   edit.type='button';edit.addEventListener('click',()=>{
+    $('person-editor').open=true;
     const form=$('person-form');form.dataset.recordId=p.id;
     for(const field of ['name','departure','email','phone','reductionCards','preferences'])
       form.elements[field].value=p[field]||'';
@@ -186,13 +222,20 @@ function renderEverything(){
  }
  if(!items('person').length)people.append(node('p','muted','Aucune personne. Commencez par une fiche.'));
  const events=$('events-output');events.replaceChildren();
- for(const event of items('event').sort((a,b)=>a.startDate.localeCompare(b.startDate))){
+ const periods=eventBuckets(items('event'));
+ renderNext(periods);
+ const done=node('details','org-fold org-archive');
+ const past=node('div','cards');
+ if(periods.finished.length)done.append(node('summary',null,'Terminés · '+periods.finished.length),past);
+ if(periods.active.length)events.append(node('strong','org-section-label','Actifs · '+periods.active.length));
+ for(const event of [...periods.active,...periods.finished]){
   const n=items('participation').filter(p=>p.eventId===event.id).length;
   const c=card(event.title,[fmtDate(event.startDate)+' · '+(event.destination||'Ville à préciser'),
    (event.theater||'')+' · '+n+' personne(s)',
    'Enveloppe transport : '+fmtEuro(event.budgetCents)]);
   const edit=node('button','item-action','Modifier l’événement');
   edit.type='button';edit.addEventListener('click',()=>{
+    $('event-editor').open=true;
     const form=$('event-form');form.dataset.recordId=event.id;
     for(const field of ['title','startDate','destination','theater'])
       form.elements[field].value=event[field]||'';
@@ -200,9 +243,10 @@ function renderEverything(){
     form.querySelector('button').textContent='Enregistrer les modifications';
     form.scrollIntoView?.({behavior:'smooth',block:'start'});
   });
-  c.append(edit);events.append(c);
+  c.append(edit);(periods.active.includes(event)?events:past).append(c);
  }
- if(!items('event').length)events.append(node('p','muted','Aucun événement.'));
+ if(!periods.active.length)events.append(node('p','muted','Aucun événement actif.'));
+ if(periods.finished.length)events.append(done);
  const journeys=$('journeys-output');journeys.replaceChildren();
  for(const option of items('option').sort((a,b)=>a.travelDate.localeCompare(b.travelDate))){
   const booking=items('booking').find(b=>b.optionId===option.id);

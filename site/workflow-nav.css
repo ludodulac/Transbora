@@ -1,0 +1,16 @@
+/* One compact app navigation, no second toolbar on the traveler link. */
+.workflow-nav{display:flex;align-items:center;justify-content:center;gap:4px;
+ position:sticky;bottom:0;z-index:24;background:#14273b;color:#fff;padding:6px max(5px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))}
+.workflow-nav a{min-width:0;flex:0 1 124px;text-align:center;text-decoration:none;color:#edf6fb;
+ border-radius:9px;min-height:44px;padding:3px 4px;display:grid;place-items:center;line-height:1.04;font-size:.74rem;font-weight:700}
+.workflow-nav a span{display:block;font-size:1.1rem}
+.workflow-nav a[aria-current="page"]{background:#d9f6ec;color:#15394d}
+.workflow-nav a:focus-visible{outline:2px solid #ffc95e;outline-offset:1px}
+@media(min-width:651px){.workflow-nav{position:static}}
+@media(max-width:650px){
+ .workflow-layout{padding-bottom:calc(65px + env(safe-area-inset-bottom))}
+ .workflow-nav{position:fixed;left:0;right:0}
+ .workflow-layout .wizard-actions{bottom:calc(58px + env(safe-area-inset-bottom))}
+ .workflow-layout .event-main:has(.wizard-actions){padding-bottom:105px}
+}
+.install-home{margin-top:16px;min-height:44px}

@@ -7,8 +7,12 @@
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./events.css">
 <script type="module" src="./mes-evenements.mjs"></script>
+<link rel="stylesheet" href="./workflow-nav.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#14273b">
+<script type="module" src="./install-app.mjs"></script>
 </head>
-<body>
+<body class="workflow-layout">
 <header class="event-header"><div class="container event-nav">
 <a class="brand" href="./index.html">🚆 Transbora</a>
 <a class="header-link" href="./events.html?new=1">＋ Nouvel événement</a>
@@ -30,4 +34,10 @@
  </details>
  <p class="history-privacy">Seuls les dossiers créés ou ajoutés sur cet appareil apparaissent ici. Le suivi des réponses reste accessible avec son lien privé. Conservez-le : sur un autre téléphone, il faudra le réimporter.</p>
 </main>
+<nav class="workflow-nav" aria-label="Navigation principale">
+<a href="./index.html"><span aria-hidden="true">🏠</span>Accueil</a>
+<a href="./mes-evenements.html" aria-current="page"><span aria-hidden="true">📂</span>Dossiers</a>
+<a href="./recherche.html"><span aria-hidden="true">🚆</span>Recherche</a>
+<a href="./organisation.html"><span aria-hidden="true">👥</span>Équipe</a>
+</nav>
 </body></html>

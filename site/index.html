@@ -3,8 +3,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Transbora — organiser des trajets pour un événement et retrouver ses dossiers.">
 <title>Transbora</title>
-<link rel="stylesheet" href="./style.css"></head>
-<body>
+<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./workflow-nav.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#14273b">
+<script type="module" src="./install-app.mjs"></script>
+</head>
+<body class="workflow-layout">
 <header><div class="container bar"><a class="quick-brand" href="./index.html">🚆 Transbora</a></div></header>
 <main class="container home-main">
  <nav class="home-actions" aria-label="Choisir une action">
@@ -12,4 +16,11 @@
   <a href="./mes-evenements.html" class="home-action">📂 Mes événements</a>
   <a href="./recherche.html" class="home-action">🚆 Recherche rapide</a>
  </nav>
-</main></body></html>
+ <button class="secondary install-home" type="button" data-install-transbora hidden>↓ Installer Transbora</button>
+</main><nav class="workflow-nav" aria-label="Navigation principale">
+<a href="./index.html" aria-current="page"><span aria-hidden="true">🏠</span>Accueil</a>
+<a href="./mes-evenements.html"><span aria-hidden="true">📂</span>Dossiers</a>
+<a href="./recherche.html"><span aria-hidden="true">🚆</span>Recherche</a>
+<a href="./organisation.html"><span aria-hidden="true">👥</span>Équipe</a>
+</nav>
+</body></html>

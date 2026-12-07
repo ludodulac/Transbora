@@ -10,8 +10,12 @@
 <script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script type="module" src="./events-app.mjs"></script>
+<link rel="stylesheet" href="./workflow-nav.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#14273b">
+<script type="module" src="./install-app.mjs"></script>
 </head>
-<body>
+<body class="workflow-layout">
 <header class="event-header">
  <div class="container event-nav">
   <a class="brand" href="./index.html">🚆 Transbora</a>
@@ -211,5 +215,11 @@
   <p>Brouillon local : 7 jours. Les événements créés se retrouvent dans « Mes événements » sur cet appareil. Tarifs non disponibles en direct.</p>
  </footer>
 </main>
+<nav class="workflow-nav" aria-label="Navigation principale">
+<a href="./index.html"><span aria-hidden="true">🏠</span>Accueil</a>
+<a href="./mes-evenements.html" aria-current="page"><span aria-hidden="true">📂</span>Dossiers</a>
+<a href="./recherche.html"><span aria-hidden="true">🚆</span>Recherche</a>
+<a href="./organisation.html"><span aria-hidden="true">👥</span>Équipe</a>
+</nav>
 </body>
 </html>

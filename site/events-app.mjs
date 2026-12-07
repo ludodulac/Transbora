@@ -1,4 +1,5 @@
 import {fromRows,displayName,plain,MAX_PARTICIPANTS,isoDate,deduplicateStopName} from './events-model.mjs';
+import {linkMessage} from './workflow-ui.mjs';
 import {prepareFeeds,planEvent,eventBoundaries,eventForPerson} from './event-planner.mjs';
 import {stationSuggestions} from './station-suggestions.mjs';
 import {officialIndex} from './connections.mjs';
@@ -718,9 +719,9 @@ $('search-everyone').addEventListener('click',async()=>{
 // Google Sheets is private and owned by the logged-in user. The public repo
 // never contains their Sheet identifier nor personal event data.
 const shareStatus=message=>msg($('native-status'),message,false);
-async function copyLink(value){
-  try{await navigator.clipboard.writeText(value);shareStatus('✓ Lien copié.');}
-  catch{window.prompt('Copiez ce lien :',value);}
+async function copyLink(value,message='✓ Lien copié.'){
+  try{await navigator.clipboard.writeText(value);shareStatus(message);}
+  catch{window.prompt('Copiez ce texte :',value);}
 }
 function renderPublished(record,mode){
   published={...record,mode};
@@ -746,7 +747,12 @@ function renderPublished(record,mode){
     visit.href=url;visit.target='_blank';visit.rel='noopener noreferrer';
     const copy=node('button','mini-button','Copier');
     copy.type='button';copy.addEventListener('click',()=>copyLink(url));
-    actions.append(visit,copy);row.append(actions);host.append(row);
+    const send=node('button','mini-button','Copier l’envoi');send.type='button';
+    send.addEventListener('click',()=>copyLink(linkMessage({
+      title:readEvent().title,first:participants.find(p=>p.id===link.personId)?.first,
+      url,collective:mode==='group'
+    }),'✓ Message d’envoi copié.'));
+    actions.append(send,copy,visit);row.append(actions);host.append(row);
   }
   $('native-ready').hidden=false;
   shareStatus(record.links.length+' lien(s) créés.'+
@@ -782,6 +788,12 @@ async function createNativeLinks(mode){
   }catch(error){
     const message=error.message;
     msg($('native-status'),message,true);
+    if(message.startsWith('Connectez-vous à l’espace organisateur')){
+      const auth=node('a','mini-button','Se connecter');
+      auth.href='./organisation.html?connexion';
+      auth.target='_blank';auth.rel='noopener';
+      $('native-status').append(' ',auth);
+    }
     status(message,true);
     $('native-status').scrollIntoView({behavior:'smooth',block:'center'});
   }finally{busy(false);}
