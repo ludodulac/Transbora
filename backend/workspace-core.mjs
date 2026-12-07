@@ -4,11 +4,11 @@
  * No personal data is created by this module until an owner completes the
  * deliberately gated bootstrap. Never reuse the public demo authorization.
  */
-import {randomBytes,timingSafeEqual,createHash} from 'node:crypto';
-import {Buffer} from 'node:buffer';
-import {deriveWorkspacePassword} from './workspace-password.mjs';
+import {randomBytes,scrypt as scryptCallback,timingSafeEqual,createHash} from 'node:crypto';
+import {promisify} from 'node:util';
 import {personMonthView,eventBudgetSummary} from '../site/organizer-domain.mjs';
 
+const scrypt=promisify(scryptCallback);
 const COOKIE='__Host-transbora_staff';
 const SESSION_AGE=7*24*3600*1000;
 const INVITE_AGE=48*3600*1000;
@@ -40,14 +40,18 @@ async function bodyOf(req){
   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('JSON incorrect.');
   return parsed;
 }
-function passwordOk(password){return typeof password==='string'&&password.length>=12&&password.length<=128;}
-async function newPassword(password,derive){
-  const salt=randomBytes(24).toString('hex');
-  return {salt,derived:await derive(password,salt)};
+async function passwordHash(password,salt){
+  const derived=await scrypt(password,Buffer.from(salt,'hex'),64,{N:16384,r:8,p:1,maxmem:64*1024*1024});
+  return derived.toString('hex');
 }
-async function matchesPassword(password,stored,derive){
+function passwordOk(password){return typeof password==='string'&&password.length>=12&&password.length<=128;}
+async function newPassword(password){
+  const salt=randomBytes(24).toString('hex');
+  return {salt,derived:await passwordHash(password,salt)};
+}
+async function matchesPassword(password,stored){
   if(!stored?.salt||!stored?.derived)return false;
-  const derived=await derive(password,stored.salt);
+  const derived=await passwordHash(password,stored.salt);
   return compare(derived,stored.derived);
 }
 function key(type,org,id){return `${type}/${org}/${id}`;}
@@ -62,13 +66,7 @@ async function requireItem(store,entity,org,id){
   return item;
 }
 async function all(store,type,org){
-  const prefix=`${type}/${org}/`;
-  if(typeof store.listJSON==='function'){
-    const rows=await store.listJSON(prefix);
-    if(rows.length>1000)throw Error('Trop de lignes pour le pilote : exporter les données.');
-    return rows.filter(x=>x&&x.organizationId===org);
-  }
-  const {blobs}=await store.list({prefix});
+  const {blobs}=await store.list({prefix:`${type}/${org}/`});
   if(blobs.length>1000)throw Error('Trop de lignes pour le pilote : exporter les données.');
   return (await Promise.all(blobs.map(x=>store.get(x.key,{type:'json'}))))
     .filter(x=>x&&x.organizationId===org);
@@ -95,7 +93,7 @@ function passFields(kind,body,old,org){
   }
   throw Error('Type de fiche interdit.');
 }
-export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now(),derivePassword=deriveWorkspacePassword}){
+export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now()}){
  return async function handle(req){
   if(req.method!=='POST')return deny('Méthode non autorisée.',405);
   if(!originOk(req))return deny('Origine non autorisée.',403);
@@ -117,7 +115,7 @@ export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now(),
       const organizationId=random();
       const record={organizationId,name:safe(body.organizationName,100),createdAt:clock()};
       const user={organizationId,email:mail,role:'manager',
-        password:await newPassword(body.password,derivePassword),createdAt:clock()};
+        password:await newPassword(body.password),createdAt:clock()};
       const created=await store.setJSON(userKey,user,{onlyIfNew:true});
       if(!created.modified)return deny('Compte déjà enregistré.',409);
       await store.setJSON('organization/'+organizationId,record,{onlyIfNew:true});
@@ -135,7 +133,7 @@ export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now(),
         return deny('Courriel ou mot de passe invalide.',400);
       const ukey='user/'+hash(mail);
       const user={organizationId:invite.organizationId,email:mail,
-        role:invite.role,password:await newPassword(body.password,derivePassword),createdAt:clock()};
+        role:invite.role,password:await newPassword(body.password),createdAt:clock()};
       const created=await store.setJSON(ukey,user,{onlyIfNew:true});
       if(!created.modified)return deny('Ce compte existe déjà.',409);
       await store.setJSON(inviteKey,{...invite,claimedAt:clock()});
@@ -148,10 +146,9 @@ export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now(),
       const attempts=await store.get(attemptKey,{type:'json'});
       if(attempts?.lockedUntil>clock())return deny('Trop de tentatives. Réessayez plus tard.',429);
       // Hash a dummy value as well: do not allow easy account enumeration.
-      const validPassword=passwordOk(body.password);
-      const ok=await matchesPassword(validPassword?body.password:'invalid-attempt',
-        user?.password||{salt:'0'.repeat(48),derived:'0'.repeat(128)},derivePassword);
-      if(!user||!validPassword||!ok){
+      const ok=await matchesPassword(String(body.password||''),user?.password||
+        {salt:'0'.repeat(48),derived:'0'.repeat(128)});
+      if(!user||!ok){
         const withinWindow=attempts?.expiresAt>clock();
         const failedCount=(withinWindow?attempts.count:0)+1;
         await store.setJSON(attemptKey,{count:failedCount,expiresAt:clock()+15*60*1000,

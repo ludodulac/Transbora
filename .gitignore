@@ -2,10 +2,3 @@ __pycache__/
 *.pyc
 site/data/
 .DS_Store
-node_modules/
-.wrangler/
-.dev.vars*
-.env*
-*.private.jsonl
-*.private.sql
-.transbora-preview/

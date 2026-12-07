@@ -92,30 +92,3 @@ h1{font-size:clamp(1.85rem,5.8vw,2.6rem);line-height:1.13;margin:12px 0;letter-s
 .traveler-saved .link-button{margin-top:8px;min-height:42px}
 .save-inline-feedback{color:#a13d2f;font-size:.88rem;font-weight:750;line-height:1.5}
 .save-inline-feedback:empty{display:none}
-
-/* Organizer follow-up: one next action, concise status, details on demand. */
-.follow-up-board{background:#e8f7f2;border:1px solid #c5e5d9;border-radius:14px;padding:12px 15px;margin-bottom:18px}
-.follow-up-board p{margin:4px 0;color:#194046}
-.follow-up-board p:last-of-type{font-weight:850;margin:10px 0 5px}
-.follow-up-board progress{height:8px;width:100%;accent-color:#14766c}
-.key-action,.travel-heading button,.travel-card-body button{background:#e6f4f3;color:#0f5a60;border:1px solid #b6d6d5;border-radius:9px;padding:8px 11px;font:inherit;font-weight:750;min-height:44px;cursor:pointer}
-.follow-up-board .key-action{background:#086871;color:#fff;border:0}
-.travel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.travel-heading h2{margin:0}
-.summary-row.person-follow-up{padding:0;display:block}
-.travel-card-summary{cursor:pointer;min-height:48px;padding:12px;list-style:none;display:flex;align-items:center;gap:8px;justify-content:space-between}
-.travel-card-summary::-webkit-details-marker{display:none}
-.travel-card-summary strong{font-size:.96rem;overflow-wrap:anywhere}
-.travel-card-summary::after{content:'＋';color:#17696b;font-weight:800;flex:none}
-.person-follow-up[open] .travel-card-summary::after{content:'−'}
-.travel-status{flex:none;padding:4px 7px;border-radius:20px;font-size:.73rem;font-weight:800;background:#ebf1f3;color:#304d5b}
-.status-pending{background:#fff0ca;color:#694300}
-.status-review,.status-missing{background:#fde7e6;color:#852d33}
-.status-buy{background:#e1eeff;color:#124979}
-.status-ready,.status-onsite{background:#def4e5;color:#145539}
-.travel-card-body{display:grid;gap:8px;padding:8px 12px 14px;border-top:1px solid #dfeaec}
-.travel-card-body .booking-choice{margin-top:5px}
-.follow-up-fold{margin:16px 0;padding:12px;border:1px solid #dce8e7;border-radius:13px;background:#fff}
-.follow-up-fold>summary{cursor:pointer;min-height:30px;font-weight:800}
-.follow-up-fold .action-row{margin:10px 0 14px}
-.travel-card-summary:focus-visible,.follow-up-fold>summary:focus-visible{outline:2px solid #086871;outline-offset:2px}

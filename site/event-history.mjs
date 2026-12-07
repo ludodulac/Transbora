@@ -35,7 +35,7 @@ export function forgetHistory(storage,eventId){
 export function parseOwnerLink(raw,origin){
   try{
     const u=new URL(raw,origin);
-    if(![origin,'https://transbora-ludo.netlify.app'].includes(u.origin)||u.username||u.password||!u.pathname.endsWith('/suivi.html'))return null;
+    if(u.origin!==origin||!u.pathname.endsWith('/suivi.html'))return null;
     const params=new URLSearchParams(u.hash.slice(1));
     const eventId=params.get('event'),ownerKey=params.get('key');
     return valid({eventId,ownerKey,title:'Dossier',endDate:'2026-01-01'})?

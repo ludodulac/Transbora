@@ -2,39 +2,11 @@ import {api,choiceUrl,textLinks} from './native-choices.mjs';
 import {registerHistory,forgetHistory} from './event-history.mjs';
 import {appendReadableRoute} from './route-label.mjs';
 import {stationPair} from './traveler-stations.mjs';
-import {travelState,linkMessage} from './workflow-ui.mjs';
 const $=id=>document.getElementById(id), params=new URLSearchParams(location.hash.slice(1));
 const eventId=params.get('event'),ownerKey=params.get('key');
 let report=null;
 const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
 function notice(message,bad=false){$('feedback').textContent=message;$('feedback').classList.toggle('error',bad);$('feedback').hidden=false;}
-async function copyText(value,message){
-  try{await navigator.clipboard.writeText(value);notice(message);}
-  catch{window.prompt('Copiez ce texte :',value);}
-}
-function copyMessage(link,person,reminder=false){
-  return copyText(linkMessage({title:report.event.title,first:person?.first,url:choiceUrl(link.token),
-    collective:report.mode==='group',reminder}),reminder?'Relance copiée.':'Message d’envoi copié.');
-}
-function showWork(items){
-  const totals=items.reduce((acc,{step})=>({
-    total:acc.total+step.total,answers:acc.answers+step.answers,tickets:acc.tickets+step.tickets,
-    toBuy:acc.toBuy+step.toBuy
-  }),{total:0,answers:0,tickets:0,toBuy:0});
-  const p=$('answer-progress');p.hidden=!totals.total;p.max=totals.total||1;p.value=totals.answers;
-  $('work-progress').textContent=totals.total?totals.answers+'/'+totals.total+
-    ' réponses · '+totals.tickets+' billet(s) acheté(s)':'Aucune réponse attendue à ce stade';
-  const next=items.find(({step})=>['review','buy','pending','missing'].includes(step.state));
-  const nextButton=$('next-work-button');
-  const label={review:'Vérifier le choix de ',buy:'Réserver le trajet de ',pending:'Envoyer ou relancer ',missing:'Vérifier les propositions pour '};
-  $('next-work').textContent=next?label[next.step.state]+next.p.first+' '+next.p.last:'✓ Rien à traiter maintenant.';
-  nextButton.hidden=!next;
-  nextButton.textContent='Ouvrir la fiche';
-  nextButton.onclick=next?()=>{
-    const row=next.row;row.open=true;row.querySelector('summary').focus();
-    row.scrollIntoView?.({block:'nearest'});
-  }:null;
-}
 async function refresh({confirmUpdate=false}={}){
   if(confirmUpdate){$('reload').disabled=true;notice('🔄 Actualisation en cours…');}
   if(!eventId||!ownerKey){notice('Lien organisateur incomplet. Utilisez le lien privé reçu lors de la création.',true);return;}
@@ -45,23 +17,13 @@ async function refresh({confirmUpdate=false}={}){
     $('heading').textContent=report.event.title;
     $('description').textContent='Lieu : '+report.event.destination+
       ' · '+report.people.length+' voyageur(s)';
-    const summary=$('summary');
-    const opened=new Set([...summary.querySelectorAll('details[open]')].map(el=>el.dataset.personId));
-    summary.replaceChildren();
-    const priority=report.people.map(p=>({p,step:travelState(p)})).sort((a,b)=>a.step.rank-b.step.rank);
-    const entries=[];
-    for(const {p,step} of priority){
-      const detail=node('details','summary-row person-follow-up');
-      detail.dataset.personId=p.id;
-      detail.open=opened.has(p.id);
-      const label=node('summary','travel-card-summary');
-      label.append(node('strong',null,p.first+' '+p.last),
-        node('span','travel-status status-'+step.state,step.label));
-      const row=node('div','travel-card-body');
-      detail.append(label,row);
+    const summary=$('summary');summary.replaceChildren();
+    for(const p of report.people){
+      const row=node('article','summary-row');
+      row.append(node('strong',null,p.first+' '+p.last));
       const out=stationPair(p,'A',report.event.destination),ret=stationPair(p,'R',report.event.destination);
-      if(p.options.A.length||p.onsite?.A)row.append(node('p','station-summary','Aller : '+out.from+' → '+out.to));
-      if(p.options.R.length||p.onsite?.R)row.append(node('p','station-summary','Retour : '+ret.from+' → '+ret.to));
+      row.append(node('p','station-summary','Aller : '+out.from+' → '+out.to));
+      row.append(node('p','station-summary','Retour : '+ret.from+' → '+ret.to));
       if(!p.options.A.length&&!p.options.R.length)
         row.append(node('p',null,p.onsite?.A||p.onsite?.R?
           '✅ Aucun déplacement nécessaire : ville ou gare identique.':
@@ -115,28 +77,8 @@ async function refresh({confirmUpdate=false}={}){
         });
         row.append(action);
       }
-      const ownLink=report.mode==='individual'?report.links.find(link=>link.personId===p.id):null;
-      if(ownLink){
-        const actions=node('div','share-actions');
-        const send=node('button',null,'Copier l’envoi');send.type='button';
-        send.onclick=()=>copyMessage(ownLink,p);
-        actions.append(send);
-        if(step.pending){
-          const remind=node('button',null,'Copier la relance');remind.type='button';
-          remind.onclick=()=>copyMessage(ownLink,p,true);actions.append(remind);
-        }
-        row.append(actions);
-      }else if(report.mode==='group'){
-        const groupLink=report.links[0];
-        if(groupLink && step.pending){
-          const remind=node('button',null,'Copier la relance du groupe');remind.type='button';
-          remind.onclick=()=>copyMessage(groupLink,null,true);row.append(remind);
-        }
-      }
-      entries.push({p,step,row:detail});
-      summary.append(detail);
+      summary.append(row);
     }
-    showWork(entries);
     $('current-share-mode').textContent=report.mode==='group'?
       'Mode actuel : un lien collectif':'Mode actuel : un lien par voyageur';
     $('change-mode').textContent=report.mode==='group'?
@@ -153,10 +95,7 @@ async function refresh({confirmUpdate=false}={}){
         try{await navigator.clipboard.writeText(href);notice('Lien copié.');}
         catch{notice('Copie impossible : utilisez Ouvrir pour récupérer le lien.',true);}
       });
-      const person=report.people.find(p=>p.id===link.personId);
-      const send=node('button',null,'Copier l’envoi');send.type='button';
-      send.onclick=()=>copyMessage(link,person);
-      actions.append(open,copy,send);line.append(actions);linkList.append(line);
+      actions.append(open,copy);line.append(actions);linkList.append(line);
     }
     $('toolbar').hidden=false;$('result').hidden=false;
     if(confirmUpdate)notice('✅ Réponses actualisées à '+new Intl.DateTimeFormat('fr-FR',{

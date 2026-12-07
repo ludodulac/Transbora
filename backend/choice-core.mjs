@@ -72,34 +72,23 @@ async function takeBody(req){
   return JSON.parse(txt);
 }
 const prefix=(name,id)=>name+'/'+id;
-const takeRows=(store,keys)=>typeof store.getManyJSON==='function'?store.getManyJSON(keys):
-  Promise.all(keys.map(key=>store.get(key,{type:'json'})));
-async function saveRows(store,rows,opts){
-  if(typeof store.setManyJSON==='function')return store.setManyJSON(rows,opts);
-  for(const [key,value] of rows)await store.setJSON(key,value,opts);
-}
-async function removeRows(store,keys){
-  if(typeof store.deleteMany==='function')return store.deleteMany(keys);
-  for(const key of keys)await store.delete(key);
-}
 async function issueLinks(store,eventId,mode,people,expiresAt){
   const batches=mode==='group'?[{key:'all',people}]:
     people.map(p=>({key:p.id,people:[p]}));
-  const results=[],rows=[];
+  const results=[];
   for(const batch of batches){
     const linkToken=token();
     const item={token:linkToken,eventId,scope:mode,
       personIds:batch.people.map(p=>p.id),expiresAt};
-    rows.push([prefix('t',linkToken),item]);
+    await store.setJSON(prefix('t',linkToken),item,{onlyIfNew:true});
     results.push({token:linkToken,personId:batch.key,
       label:batch.key==='all'?'Groupe':
         batch.people.map(p=>p.first+' '+p.last).join('')});
   }
-  await saveRows(store,rows,{onlyIfNew:true});
   return results;
 }
 
-export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),openDemo=()=>false,canCreate}){
+export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),openDemo=()=>false}){
   return async function handle(req){
     if(req.method==='GET')return json({status:'ok',service:'Transbora choix',version:1});
     if(req.method!=='POST')return failure('Méthode non autorisée',405);
@@ -116,8 +105,7 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
         const provided=req.headers.get('x-transbora-admin')||'';
         const allowedWithCode=Boolean(secret&&provided&&equals(secret,provided));
         const isOpenDemo=Boolean(openDemo()&&!provided);
-        if(!allowedWithCode&&!isOpenDemo&&!(canCreate&&await canCreate(req)))
-          return failure(canCreate?'Connectez-vous à l’espace organisateur pour créer les liens.':'Création non autorisée.',403);
+        if(!allowedWithCode&&!isOpenDemo)return failure('Création non autorisée.',403);
         if(isOpenDemo){
           // Anyone visiting this prototype can create a folder, but ordinary
           // cross-site browser requests must not be allowed to consume storage.
@@ -154,15 +142,14 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
           return failure('Ce lien a été remplacé. Demandez le nouveau lien à votre organisateur.',410);
         const authorized=record.people.filter(p=>lookup.personIds.includes(p.id));
         if(op==='view'){
-          const rows=await takeRows(replies,authorized.map(p=>prefix('r',record.id+'/'+p.id)));
-          const people=authorized.map((p,i)=>{
-            const answer=rows[i];
+          const people=await Promise.all(authorized.map(async p=>{
+            const answer=await replies.get(prefix('r',record.id+'/'+p.id),{type:'json'});
             // This token already grants access to this group / traveler, not to
             // the organizer's booking tracking or private owner credential.
             return {...p,answered:Boolean(answer),answer:answer?{
               A:answer.A??null,R:answer.R??null,A2:answer.A2??null,R2:answer.R2??null
             }:null};
-          });
+          }));
           return json({event:record.event,mode:record.mode,people,expiresAt:record.expiresAt});
         }
         // A group member can confirm JUST their own choices without waiting
@@ -192,8 +179,10 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
         }
         // Write only explicitly submitted traveler IDs. Existing answers for
         // Michel are NEVER touched when Sophie submits later.
-        await saveRows(replies,[...chosen].map(([personId,selected])=>[
-          prefix('r',record.id+'/'+personId),{personId,...selected,updatedAt:clock()}]));
+        for(const [personId,selected] of chosen){
+          await replies.setJSON(prefix('r',record.id+'/'+personId),
+            {personId,...selected,updatedAt:clock()});
+        }
         return json({saved:true,count:chosen.size});
       }
       if(op==='status'||op==='remove'||op==='switch_mode'||op==='set_booking'){
@@ -239,10 +228,7 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
           const next=await issueLinks(links,eventId,mode,record.people,record.expiresAt);
           await events.setJSON(prefix('e',eventId),
             {...record,mode,shareLinks:next});
-          if(typeof links.deleteMany==='function'){
-            try{await removeRows(links,record.shareLinks.map(x=>prefix('t',x.token)));}
-            catch{ /* Membership verification already rejects these tokens. */ }
-          }else for(const previous of record.shareLinks){
+          for(const previous of record.shareLinks){
             try{await links.delete(prefix('t',previous.token));}
             catch{ /* Membership verification already rejects this token. */ }
           }
@@ -250,18 +236,17 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
         }
         if(op==='remove'){
           await events.delete(prefix('e',eventId));
-          await removeRows(links,record.shareLinks.map(x=>prefix('t',x.token)));
-          if(typeof replies.deleteMany==='function'&&typeof bookings.deleteMany==='function'){
-            await removeRows(replies,record.people.map(p=>prefix('r',eventId+'/'+p.id)));
-            await removeRows(bookings,record.people.map(p=>prefix('b',eventId+'/'+p.id)));
-          }else for(const p of record.people){
+          for(const l of record.shareLinks)await links.delete(prefix('t',l.token));
+          for(const p of record.people){
             await replies.delete(prefix('r',eventId+'/'+p.id));
             await bookings.delete(prefix('b',eventId+'/'+p.id));
           }
           return json({removed:true});
         }
-        const answerRows=await takeRows(replies,record.people.map(p=>prefix('r',eventId+'/'+p.id)));
-        const bookingRows=await takeRows(bookings,record.people.map(p=>prefix('b',eventId+'/'+p.id)));
+        const answerRows=await Promise.all(record.people.map(p=>
+          replies.get(prefix('r',eventId+'/'+p.id),{type:'json'})));
+        const bookingRows=await Promise.all(record.people.map(p=>
+          bookings.get(prefix('b',eventId+'/'+p.id),{type:'json'})));
         return json({event:record.event,mode:record.mode,expiresAt:record.expiresAt,
           links:record.shareLinks,people:record.people.map((p,i)=>({
             ...p,answer:answerRows[i]||null,
