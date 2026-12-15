@@ -1,3 +1,4 @@
+import {savedExtraTrips} from './event-extra-trips.mjs';
 import {normalizeCommune} from './commune-suggestions.mjs';
 /** Autosave only the working draft on THIS browser, never tokens or ticket data. */
 export const DRAFT_KEY='transbora_event_draft_v013';
@@ -36,7 +37,8 @@ export function saveDraft(storage,draft,now=Date.now()){
       arrivalTime:String(p.arrivalTime||'').slice(0,5),
       releaseDate:String(p.releaseDate||'').slice(0,10),
       releaseTime:String(p.releaseTime||'').slice(0,5),
-      notes:String(p.notes||'').slice(0,300)
+      notes:String(p.notes||'').slice(0,300),
+      ...(p.extraTrips?.length?{extraTrips:savedExtraTrips(p.extraTrips)}:{})
     }));
     storage.setItem(DRAFT_KEY,JSON.stringify({
       version:1,savedAt:now,step:Math.max(1,Math.min(3,Number(draft.step)||1)),
@@ -54,7 +56,7 @@ export function restoreDraft(storage,now=Date.now()){
       storage.removeItem(DRAFT_KEY);return null;
     }
     return {fields:Object.fromEntries(ACCEPTED_FIELDS.map(id=>
-      [id,data.fields[id]??''])),participants:data.participants.slice(0,100),
+      [id,data.fields[id]??''])),participants:data.participants.slice(0,100).map(p=>p?.extraTrips?{...p,extraTrips:savedExtraTrips(p.extraTrips)}:p),
       step:Math.max(1,Math.min(3,Number(data.step)||1)),destinationCommune:validSelection(data.destinationCommune,data.fields)};
   }catch{return null;}
 }

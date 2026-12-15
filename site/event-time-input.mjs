@@ -108,9 +108,12 @@ function createClock(doc){
   }};
 }
 
+const clocks=new WeakMap();
 export function enableDesktopEventTimes(fields,desktop){
   if(!desktop||!fields.length)return;
-  const doc=fields[0].ownerDocument,clock=createClock(doc);
+  const doc=fields[0].ownerDocument;
+  if(!clocks.has(doc))clocks.set(doc,createClock(doc));
+  const clock=clocks.get(doc);
   for(const field of fields){
     field.type='text';
     field.autocomplete='off';
@@ -124,7 +127,7 @@ export function enableDesktopEventTimes(fields,desktop){
     },{capture:true});
     const label=field.closest('label');
     if(!clock||!label)continue;
-    const title=field.closest('.date-group')?.querySelector('.field-group-label')?.textContent;
+    const title=field.closest('.date-group')?.querySelector('.field-group-label')?.textContent||label.dataset.timeLabel;
     const name=title?'Choisir l’heure : '+title:'Choisir l’heure';
     const wrapper=doc.createElement('div');
     wrapper.className='event-time-field';

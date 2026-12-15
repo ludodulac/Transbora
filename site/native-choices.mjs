@@ -10,9 +10,11 @@ export function buildChoicePeople(event,participants,plans){
     const options={A:[],R:[]};
     for(const [dir,enabled,list,date] of [
       ['A',event.includeOutward!==false,plan.outward,plan.outwardDate],
-      ['R',event.includeReturn!==false,plan.returning,plan.returnDate]
+      ['R',event.includeReturn!==false,plan.returning,plan.returnDate],
+      ...(plan.extraTrips||[]).map(trip=>[trip.id,true,trip.routes,trip.date])
     ]){
       if(!enabled)continue;
+      options[dir]??=[];
       const ids=new Set();
       for(let i=0;i<list.length;i++){
         const j=list[i],id=String(j.key||j.id);
@@ -21,7 +23,9 @@ export function buildChoicePeople(event,participants,plans){
         options[dir].push({id,label:optionLabel(j,j.date||date,i+1)});
       }
     }
+    const extraTrips=(plan.extraTrips||[]).map(({id,from,to,date})=>({id,from,to,date}));
     people.push({id:p.id,first:p.first,last:p.last,departure:p.departure,options,
+      ...(extraTrips.length?{extraTrips}:{}),
       onsite:{A:plan.reasons?.A==='already_here',R:plan.reasons?.R==='already_here'},
       routeEnds:{
         A:{from:p.outwardOrigin||p.departure,to:p.outwardDestination||event.destination},

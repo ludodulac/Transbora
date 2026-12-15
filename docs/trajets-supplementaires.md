@@ -1,0 +1,7 @@
+# Trajets supplémentaires dans un événement
+
+Dans **Voyageurs**, ouvrir **＋ Autre trajet pour cette personne**. Indiquer un départ, une destination, une date et l’heure de départ au plus tôt. Une heure limite d’arrivée le même jour est facultative. Pour un rendez-vous entre deux journées, saisir deux trajets : vers le lieu du rendez-vous, puis vers le lieu de l’événement. Les deux s’ajoutent à l’aller et au retour habituels de cette seule personne.
+
+Le brouillon conserve jusqu’à six trajets en plus par voyageur. La recherche consulte les mêmes horaires et règles de correspondance, sans élargir les horaires saisis. Les trajets supplémentaires restent indépendants : le logiciel ne réserve rien et ne garantit pas la compatibilité des options choisies entre deux trajets. Le lien du voyageur contient trois propositions par trajet par défaut, selon les horaires disponibles (réglable de deux à cinq). Le voyageur peut indiquer sa préférence et une solution de secours. Le suivi et les exports distinguent les trajets. Les anciens liens et dossiers utilisant seulement Aller/Retour se lisent sans migration.
+
+Recette isolée : bureau Chromium et Pixel 7 émulé. Deux trajets supplémentaires (sortie et retour dans la journée), sauvegarde et reprise, horaire sélectionné au cadran, recherche sur horaires GTFS fictifs, création du vrai type de lien personnel sur serveur isolé, confirmation des choix et consultation du suivi. Le deuxième voyageur ne voit aucun des trajets de la première. Aucune création de lien ni consultation de dossier de production.

@@ -1,3 +1,4 @@
+import {choiceDirections,isExtraTripId} from './event-extra-trips.mjs';
 import {api,choiceUrl,textLinks} from './native-choices.mjs';
 import {registerHistory,forgetHistory} from './event-history.mjs';
 import {appendReadableRoute} from './route-label.mjs';
@@ -24,12 +25,15 @@ async function refresh({confirmUpdate=false}={}){
       const out=stationPair(p,'A',report.event.destination),ret=stationPair(p,'R',report.event.destination);
       row.append(node('p','station-summary','Aller : '+out.from+' → '+out.to));
       row.append(node('p','station-summary','Retour : '+ret.from+' → '+ret.to));
-      if(!p.options.A.length&&!p.options.R.length)
+      if(!Object.values(p.options).some(options=>options.length)&&!p.extraTrips?.length)
         row.append(node('p',null,p.onsite?.A||p.onsite?.R?
           '✅ Aucun déplacement nécessaire : ville ou gare identique.':
           '⚠️ Aucun trajet trouvé dans les horaires disponibles.'));
-      for(const [dir,label] of [['A','ALLER'],['R','RETOUR']]){
-        if(!p.options[dir].length)continue;
+      for(const [dir,label] of choiceDirections(p,['ALLER','RETOUR'])){
+        if(!p.options[dir]?.length){
+          if(isExtraTripId(dir))row.append(node('p',null,label+' · Aucun horaire trouvé.'));
+          continue;
+        }
         const chosen=p.answer?.[dir],option=p.options[dir].find(o=>o.id===chosen);
         const status=chosen==='NONE'?'Aucun horaire souhaité':
           option?option.label:'En attente de réponse';
@@ -128,7 +132,7 @@ $('download').addEventListener('click',()=>{
   const csv=[['Voyageur','Ville de départ','Sens','Choix nº 1','Choix nº 2','Statut','Date de réponse','Date de réservation confirmée'].join(';')];
   const escape=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   for(const p of report.people){
-    for(const [dir,label] of [['A','ALLER'],['R','RETOUR']]){
+    for(const [dir,label] of choiceDirections(p,['ALLER','RETOUR'])){
       if(!p.options[dir].length)continue;
       const choice=p.options[dir].find(x=>x.id===p.answer?.[dir]);
       const name=choice?.label|| (p.answer?.[dir]==='NONE'?'Aucun horaire':'—');

@@ -1,3 +1,4 @@
+import {extraTripLabel} from './event-extra-trips.mjs';
 /** Polished Excel exports built in the browser with ExcelJS 4.4.0.
  * No checkboxes requiring Excel-specific controls: the user types X in a large
  * yellow choice cell. Opens as ordinary XLSX on desktop and mobile.
@@ -103,13 +104,13 @@ function transferText(j){
         ' · Temps de transfert réel inconnu ; risque de manquer le train suivant. Vérifier avant achat.':'')
   ).join('\n'):'Direct · aucun changement';
 }
-function optionsSheet(book,name,rows,event,{individual=false}={}){
+function optionsSheet(book,name,rows,event,{individual=false,extra=false}={}){
   const sheet=book.addWorksheet(name);
   sheet.properties.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1};
   setWidths(sheet,individual?[16,14,13,21,21,37,34,25,17,15,14,14]:[15,23,23,15,20,20,14,41,32,14,14,14]);
   const total=individual?9:12;
   title(sheet,individual?'🚆 MES PROPOSITIONS':'🚆 '+name.toUpperCase(),
-    (event.title||'Événement')+' · Les cellules JAUNES se marquent avec X, une par sens.',total);
+    (event.title||'Événement')+' · Les cellules JAUNES se marquent avec X, une par trajet.',total);
   if(individual){
     sheet.getCell('A3').value='Voyageur';sheet.getCell('B3').value=displayName(rows[0]?.participant||{});
     sheet.getCell('A4').value='Code';sheet.getCell('B4').value=rows[0]?.participant?.id||'';
@@ -120,21 +121,21 @@ function optionsSheet(book,name,rows,event,{individual=false}={}){
       sheet.getCell('A'+index).font={bold:true,color:{argb:'FF'+MID}};
     }
   }else{
-    sheet.mergeCells('A4:G4');sheet.getCell('A4').value='Indiquez X pour une proposition par voyageur et par sens.';
+    sheet.mergeCells('A4:G4');sheet.getCell('A4').value='Indiquez X pour une proposition par voyageur et par trajet.';
     sheet.getCell('A4').font={bold:true,color:{argb:'FF'+MID}};
   }
   const headers=individual?
     ['CHOIX X','Sens','Option','Départ','Arrivée','Trajet','Correspondances','Transporteurs','Durée','Code voyageur','Sens interne','ID trajet']:
-    ['CHOIX X','Participant','Ville d’origine','Option','Départ','Arrivée','Durée','Trajet','Correspondances','Code voyageur','Sens interne','ID trajet'];
+    ['CHOIX X','Participant',extra?'Trajet':'Ville d’origine','Option','Départ','Arrivée','Durée','Trajet','Correspondances','Code voyageur','Sens interne','ID trajet'];
   wideHeader(sheet,8,headers);
   rows.forEach((entry,i)=>{
     const j=entry.option,day=entry.date,idx=i+9;
-    const common=[entry.choice||'',displayName(entry.participant),entry.participant.departure,
+    const common=[entry.choice||'',displayName(entry.participant),extra?entry.tripLabel:entry.participant.departure,
       entry.number,parisDate(day,j.departure)+' '+parisTime(day,j.departure),
       parisDate(day,j.arrival)+' '+parisTime(day,j.arrival),
       durationText(j.arrival-j.departure),serializeLeg(j,day),transferText(j),
       entry.participant.id,entry.direction,entry.key];
-    const personal=[entry.choice||'',entry.direction==='A'?'ALLER':'RETOUR',entry.number,
+    const personal=[entry.choice||'',entry.tripLabel||(entry.direction==='A'?'ALLER':'RETOUR'),entry.number,
       parisDate(day,j.departure)+' '+parisTime(day,j.departure),
       parisDate(day,j.arrival)+' '+parisTime(day,j.arrival),
       serializeLeg(j,day),transferText(j),
@@ -142,7 +143,7 @@ function optionsSheet(book,name,rows,event,{individual=false}={}){
       durationText(j.arrival-j.departure),entry.participant.id,entry.direction,entry.key];
     sheet.getRow(idx).values=[,...(individual?personal:common)];
     rowDecoration(sheet,idx);
-    sheet.getCell(idx,1).note='Marquez X pour choisir ce trajet. Un seul X par aller et par retour.';
+    sheet.getCell(idx,1).note='Marquez X pour choisir ce trajet. Un seul X par trajet.';
   });
   const last=8+rows.length;
   sheet.autoFilter={from:{row:8,column:1},to:{row:Math.max(9,last),column:individual?9:9}};
@@ -163,6 +164,13 @@ function rowsFor(participants,options,choices,direction){
     });
   }
   return out;
+}
+function extraRowsFor(participants,plans,choices){
+  return participants.flatMap(participant=>(plans.get(participant.id)?.extraTrips||[])
+    .flatMap((trip,index)=>trip.routes.map((option,i)=>({
+      participant,option,number:i+1,direction:trip.id,key:option.key,date:option.date||trip.date,
+      tripLabel:extraTripLabel(trip,index),choice:choices?.[participant.id]?.[trip.id]===option.key?'X':''
+    }))));
 }
 function statusTab(book,event,participants,options,choices){
   const sheet=book.addWorksheet('Réservations');
@@ -245,10 +253,12 @@ export function buildOrganizer(Excel,event,participants,options,choices={}){
   const book=workbook(Excel);
   const a=event.includeOutward===false?[]:rowsFor(participants,options,choices,'A');
   const r=event.includeReturn===false?[]:rowsFor(participants,options,choices,'R');
-  titleSheet(book,event,participants.length,a.length+r.length,'organizer');
+  const extra=extraRowsFor(participants,options,choices);
+  titleSheet(book,event,participants.length,a.length+r.length+extra.length,'organizer');
   statusTab(book,event,participants,options,choices);
   if(event.includeOutward!==false)optionsSheet(book,'Allers',a,event);
   if(event.includeReturn!==false)optionsSheet(book,'Retours',r,event);
+  if(extra.length)optionsSheet(book,'Autres trajets',extra,event,{extra:true});
   notesSheet(book);
   return book;
 }
@@ -256,8 +266,9 @@ export function buildIndividual(Excel,event,participant,options,choices={}){
   const book=workbook(Excel);
   const a=event.includeOutward===false?[]:rowsFor([participant],options,choices,'A');
   const r=event.includeReturn===false?[]:rowsFor([participant],options,choices,'R');
-  titleSheet(book,event,1,a.length+r.length,'individual');
-  optionsSheet(book,'Mes choix',[...a,...r],event,{individual:true});
+  const extra=extraRowsFor([participant],options,choices);
+  titleSheet(book,event,1,a.length+r.length+extra.length,'individual');
+  optionsSheet(book,'Mes choix',[...a,...r,...extra],event,{individual:true});
   notesSheet(book);
   return book;
 }
@@ -293,7 +304,7 @@ export async function readDecisions(Excel,buffer,existingParticipants,plans){
   const book=workbook(Excel);await book.xlsx.load(buffer);
   const chosen=[],warnings=[];
   const known=new Set(existingParticipants.map(p=>p.id));
-  let sheets=['Allers','Retours'].map(name=>book.getWorksheet(name)).filter(Boolean);
+  let sheets=['Allers','Retours','Autres trajets'].map(name=>book.getWorksheet(name)).filter(Boolean);
   const personal=book.getWorksheet('Mes choix');
   if(personal)sheets=[personal];
   if(!sheets.length)throw new Error('Fichier non reconnu : aucune feuille Allers/Retours ou Mes choix.');
@@ -304,11 +315,12 @@ export async function readDecisions(Excel,buffer,existingParticipants,plans){
       const id=plain(row.getCell(10).value);
       const type=plain(row.getCell(11).value);
       const route=plain(row.getCell(12).value);
-      if(!known.has(id) || !['A','R'].includes(type)){
+      const options=plans.get(id);
+      const extra=(options?.extraTrips||[]).find(trip=>trip.id===type);
+      if(!known.has(id) || (!['A','R'].includes(type)&&!extra)){
         warnings.push('Ligne '+r+' ('+sheet.name+') : participant ou sens inconnu.');continue;
       }
-      const options=plans.get(id);
-      const list=type==='A'?options?.outward:options?.returning;
+      const list=type==='A'?options?.outward:type==='R'?options?.returning:extra?.routes;
       if(!list?.some(item=>item.key===route)){
         warnings.push('Ligne '+r+' ('+sheet.name+') : proposition inconnue ou modifiée.');continue;
       }

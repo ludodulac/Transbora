@@ -4,6 +4,7 @@ import {findConnections,officialIndex} from './connections.mjs';
 import {findTwoChanges} from './connections-two.mjs';
 import {parisInstant,parisDate} from './time-zones.mjs';
 import {queryKey,itineraryKey} from './events-model.mjs';
+import {savedExtraTrips,extraTripId} from './event-extra-trips.mjs';
 import {canBeDirect,canBeOneChange} from './route-topology.mjs';
 const MAX_ROUTES=3;
 const DAY_MS=86400000;
@@ -271,6 +272,46 @@ export function allOptions(feeds,query,config,officialRules=new Map()){
   }
   return list;
 }
+export function fitsExtraTripWindow(trip,route){
+  return route.date===trip.date&&Number.isFinite(route.departure)&&Number.isFinite(route.arrival)&&
+    route.departure>=sec(trip.earliest)&&route.departure<86400&&route.arrival>route.departure&&
+    (!trip.arriveBy||route.arrival<=sec(trip.arriveBy));
+}
+
+/** Strict additional-leg search: same published feeds, modes and safe transfer rules. */
+export function planExtraTrip(trip,feeds,settings,officialRules=new Map(),routeCache=new Map()){
+  const {date,from,to,earliest,arriveBy}=trip;
+  const query={date,from,to,earliest,latest:arriveBy||'23:59'};
+  const max=Math.min(5,Math.max(1,Number(settings.maxOptions)||3));
+  const coverage=publishedRange(feeds,settings);
+  const routes=new Map();
+  let reason=null;
+  if(!coverage.selected.some(f=>f.data.stations.some(s=>matchesStop(s[1],from))))reason='unknown_origin';
+  else if(!coverage.selected.some(f=>f.data.stations.some(s=>matchesStop(s[1],to))))reason='unknown_destination';
+  else if(!coverage.selected.some(f=>date>=f.data.meta.first&&date<=shiftDate(f.data.meta.last,1)))reason='no_published_data';
+  if(reason)return {routes:[],reason};
+  const earliestSec=sec(earliest);
+  const automatic=settings.connections==='auto';
+  const tiers=automatic?['no','only_one','only_two']:[settings.connections];
+  for(const connections of tiers){
+    if(connections==='no'&&!canBeDirect(coverage.selected,from,to,settings))continue;
+    if(connections==='only_one'&&!canBeOneChange(coverage.selected,from,to,settings))continue;
+    const cfg={...settings,connections,allowRiskyInterstation:false};
+    const key=queryKey(query,cfg);
+    if(!routeCache.has(key))routeCache.set(key,allOptions(feeds,query,cfg,officialRules));
+    for(const route of routeCache.get(key)){
+      if(!fitsExtraTripWindow(trip,{...route,date}))continue;
+      const key=itineraryKey(route);
+      if(!routes.has(key))routes.set(key,{...route,key,date});
+    }
+    if(routes.size>=max)break;
+  }
+  const boundary=+parisInstant(date,earliestSec);
+  const compare=settings.mode==='all'?compareMultimodalJourneys:compareJourneys;
+  const ranked=[...routes.values()].sort((a,b)=>compare(a,b,'R',boundary)).slice(0,max);
+  return {routes:ranked,reason:ranked.length?null:'not_found'};
+}
+
 export async function planEvent(event,participants,feeds,settings,officialRules=new Map(),progress=()=>{},options={}){
   // Normal event searches have NO arbitrary time budget: they finish once
   // enough valid itineraries are found and older/later service days cannot
@@ -420,7 +461,8 @@ export async function planEvent(event,participants,feeds,settings,officialRules=
       // Provide empty, explicitly incomplete plans for remaining participants.
       for(const rest of participants.slice(i))plans.set(rest.id,{
         outwardDate:event.startDate,returnDate:event.endDate,
-        outwardDates:[],returnDates:[],outward:[],returning:[]});
+        outwardDates:[],returnDates:[],outward:[],returning:[],
+        extraTrips:savedExtraTrips(rest.extraTrips).map((trip,index)=>({id:extraTripId(index),...trip,routes:[],reason:'incomplete'}))});
       break;
     }
     const entries={outwardDate:personEvent.startDate,returnDate:personEvent.endDate,
@@ -574,6 +616,23 @@ export async function planEvent(event,participants,feeds,settings,officialRules=
       if(!covered&&reason!=='unknown_origin'&&reason!=='unknown_destination')
         issues.push(p.first+' '+p.last+' : aucune donnée de circulation exploitable dans la période publiée pour '+
           (kind==='A'?'l’aller':'le retour')+'.');
+    }
+    const extraTrips=savedExtraTrips(p.extraTrips);
+    if(extraTrips.length){
+      entries.extraTrips=[];
+      for(const [index,trip] of extraTrips.entries()){
+        if(cancelled())throw new Error('Recherche interrompue.');
+        const id=extraTripId(index);
+        options.onExtra?.({person:p,trip,index});
+        await new Promise(resolve=>setTimeout(resolve,0));
+        let result;
+        if(timedOut()){
+          partial=true;result={routes:[],reason:'incomplete'};
+        }else try{result=planExtraTrip(trip,feeds,settings,officialRules,cache);}
+        catch(error){result={routes:[],reason:'incomplete'};partial=true;
+          issues.push(p.first+' '+p.last+' · trajet supplémentaire '+(index+1)+' : '+error.message);}
+        entries.extraTrips.push({id,...trip,...result});
+      }
     }
     plans.set(p.id,entries);
     progress(i+1,participants.length,p);

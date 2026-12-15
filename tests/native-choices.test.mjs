@@ -181,3 +181,34 @@ test('a participant imported from a legacy full-name-only profile can receive a 
  assert.equal(viewed.data.people[0].first,'');
  assert.equal(JSON.stringify(viewed.data).includes('Ne pas transférer'),false);
 });
+
+test('additional legs preserve recommendations, distinct backups, private link access and booking states',async()=>{
+ const f=fixture();
+ const extraTrips=[{id:'T1',from:'Paris',to:'Reims',date:'2026-11-25'},
+   {id:'T2',from:'Reims',to:'Paris',date:'2026-11-25'}];
+ const choices=(prefix)=>[1,2,3].map(i=>({id:prefix+i,label:'Train '+i}));
+ const people=[{...f.people[0],extraTrips,options:{...f.people[0].options,T1:choices('first-'),T2:choices('second-')}},f.people[1]];
+ const create=people=>f.call('create',{event:f.event,people,mode:'individual'},'very-private-secret-123');
+ assert.equal((await create([{...people[0],extraTrips:[{...extraTrips[0],id:'A'}]}])).status,400);
+ const saved=await create(people);
+ assert.equal(saved.status,201);
+ const {eventId,ownerKey,links}=saved.data;
+ const token=links[0].token;
+ const firstAnswer={personId:'P-001',A:'aller-1',A2:'aller-2',R:'retour-1',
+  T1:'first-1',T12:'first-3',T2:'second-2',T22:'second-3'};
+ assert.equal((await f.call('submit',{token,answers:[{...firstAnswer,T12:'second-3'}]})).status,400);
+ assert.equal((await f.call('submit',{token,answers:[{...firstAnswer,T12:'first-1'}]})).status,400);
+ assert.equal((await f.call('submit',{token:links[1].token,answers:[firstAnswer]})).status,400);
+ assert.equal((await f.call('submit',{token,answers:[firstAnswer]})).status,200);
+ const read=await f.call('view',{token});
+ assert.equal(read.data.people[0].options.T1.length,3);
+ assert.equal(read.data.people[0].answer.T12,'first-3');
+ assert.equal(read.data.people[0].answer.T22,'second-3');
+ assert.equal((await f.call('view',{token:links[1].token})).data.people[0].extraTrips,undefined);
+ const booking={eventId,ownerKey,personId:'P-001',direction:'T2',booked:true};
+ assert.equal((await f.call('set_booking',{...booking,optionId:'first-1'})).status,409);
+ assert.equal((await f.call('set_booking',{...booking,optionId:'second-2'})).status,200);
+ const status=await f.call('status',{eventId,ownerKey});
+ assert.equal(status.data.people[0].booking.T2.optionId,'second-2');
+ assert.equal(status.data.people[0].booking.T1,undefined);
+});

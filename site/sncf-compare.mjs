@@ -2,7 +2,7 @@
  * This does not confirm prices, seats or bookings. A failed API call leaves GTFS intact.
  */
 import {eventForPerson,travelBoundary,selectPracticalOutward,selectPracticalReturn,
-  compareJourneys,RETURN_DEPARTURE_WINDOW_HOURS} from './event-planner.mjs';
+  compareJourneys,RETURN_DEPARTURE_WINDOW_HOURS,fitsExtraTripWindow} from './event-planner.mjs';
 import {parisInstant} from './time-zones.mjs';
 
 const zone=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',
@@ -58,11 +58,13 @@ export function officialJourney(raw,kind,personEvent,buffer='very_cautious'){
   const depart=sec(raw.departure);
   const arrival=depart+elapsed;
   const travelDate=date(raw.departure);
-  const boundary=travelBoundary(personEvent,kind);
-  const actual=+parisInstant(travelDate,kind==='A'?arrival:depart);
-  if(kind==='A'&&actual>boundary)return null;
-  if(kind==='R'&&(actual<boundary||
-    actual>boundary+RETURN_DEPARTURE_WINDOW_HOURS*3600000))return null;
+  if(personEvent){
+    const boundary=travelBoundary(personEvent,kind);
+    const actual=+parisInstant(travelDate,kind==='A'?arrival:depart);
+    if(kind==='A'&&actual>boundary)return null;
+    if(kind==='R'&&(actual<boundary||
+      actual>boundary+RETURN_DEPARTURE_WINDOW_HOURS*3600000))return null;
+  }
   const legs=raw.legs.map((leg,i)=>({
     from:leg.from,to:leg.to,mode:'rail',provider:'SNCF (API officielle)',
     route:leg.route||'Train',number:'',line:leg.line||'',
@@ -88,19 +90,30 @@ export async function fetchOfficialJourneys(event,person,kind,settings,onDiagnos
   const to=kind==='A'?(person.outwardDestination||event.destination):
     (person.returnDestination||person.departure);
   if(!from||!to||from===to)return [];
+  return requestOfficial({from,to,date:when.date,time:when.time,direction:kind},
+    raw=>officialJourney(raw,kind,personEvent,settings.buffer),onDiagnostic);
+}
+export function fetchOfficialExtraTrip(trip,settings,onDiagnostic=()=>{}){
+  if(settings.mode==='bus')return Promise.resolve([]);
+  return requestOfficial({from:trip.from,to:trip.to,date:trip.date,time:trip.earliest,direction:'R'},
+    raw=>{
+      const route=officialJourney(raw,'R',null,settings.buffer);
+      return route&&fitsExtraTripWindow(trip,route)?route:null;
+    },onDiagnostic);
+}
+async function requestOfficial(query,accept,onDiagnostic){
   try{
     const response=await fetch('/api/sncf/journeys',{method:'POST',
       headers:{'content-type':'application/json'},
       cache:'no-store',
-      body:JSON.stringify({from,to,date:when.date,time:when.time,direction:kind}),
+      body:JSON.stringify(query),
       signal:AbortSignal.timeout(16000)});
     if(!response.ok){
       onDiagnostic(response.status===422?'outside_coverage':'unavailable');
       return [];
     }
     const data=await response.json();
-    const valid=(data.journeys||[]).map(raw=>officialJourney(raw,kind,personEvent,settings.buffer))
-      .filter(Boolean);
+    const valid=(data.journeys||[]).map(accept).filter(Boolean);
     onDiagnostic('success');
     return valid;
   }catch{
@@ -127,4 +140,15 @@ export function mergeOfficialJourneys(current,additional,kind,event,person,maxim
   const count=Math.max(1,Math.min(5,maximum));
   return kind==='R'?selectPracticalReturn(candidates,{deadline:boundary,maximum:count}):
     selectPracticalOutward(candidates,{deadline:boundary,eventDate:eventPerson.startDate,maximum:count});
+}
+
+export function mergeOfficialExtraTrips(current,additional,maximum){
+  if(!additional.length)return current;
+  const unique=new Map();
+  for(const route of [...additional,...current]){
+    const identity=signature(route);
+    if(!unique.has(identity))unique.set(identity,route);
+  }
+  return [...unique.values()].sort((a,b)=>compareJourneys(a,b,'R',0))
+    .slice(0,Math.max(1,Math.min(5,Number(maximum)||3)));
 }

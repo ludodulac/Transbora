@@ -27,6 +27,8 @@ self.onmessage=async message=>{
     const result=await planEvent(event,people,prepared.feeds,settings,prepared.rules,
       (done,total,p)=>self.postMessage({type:'progress',done,total,name:p.first+' '+p.last}),{
         ...limits,
+        onExtra:({person,trip})=>self.postMessage({type:'stage',label:
+          [person.first,person.last].filter(Boolean).join(' ')+' · '+trip.from+' → '+trip.to+' · '+trip.date}),
         onTier:({person,kind,tier,skipped})=>{
           const level=tier==='no'?'sans changement':
             tier==='only_one'?'avec 1 correspondance':'avec 2 correspondances';

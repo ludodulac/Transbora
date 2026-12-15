@@ -1,3 +1,4 @@
+import {choiceDirections,isExtraTripId} from './event-extra-trips.mjs';
 import {api} from './native-choices.mjs';
 import {appendReadableRoute} from './route-label.mjs';
 import {stationPair} from './traveler-stations.mjs';
@@ -23,7 +24,7 @@ async function load(){
       card.append(node('h2','traveler-name',travelerLabel(person)));
       const out=stationPair(person,'A',event.destination),ret=stationPair(person,'R',event.destination);
       card.append(node('p','subtitle','Aller : '+out.from+' → '+out.to+' · Retour : '+ret.from+' → '+ret.to));
-      if(!person.options.A.length&&!person.options.R.length)
+      if(!Object.values(person.options).some(options=>options.length)&&!person.extraTrips?.length)
         card.append(node('p','subtitle',person.onsite?.A||person.onsite?.R?
           '✅ Déjà sur place : aucun déplacement nécessaire pour ce trajet.':
           'Aucun horaire disponible. Contactez l’organisateur.'));
@@ -32,9 +33,12 @@ async function load(){
       // Each group member has an independent editor and confirmation receipt.
       // Closing Michel's form must never close Sophie's, or alter her choices.
       const editor=node('div','traveler-editor');
-      for(const [dir,label] of [['A','Aller'],['R','Retour']]){
+      for(const [dir,label] of choiceDirections(person)){
         const options=person.options[dir]||[];
-        if(!options.length)continue;
+        if(!options.length){
+          if(isExtraTripId(dir))editor.append(node('p','subtitle',label+' · Aucun horaire trouvé pour cette date.'));
+          continue;
+        }
         const field=document.createElement('fieldset');field.className='journey';
         const legend=node('legend',null,label);field.append(legend);
         field.append(node('p','rank-instruction','Sur chaque trajet, choisissez « Nº 1 » pour votre préférence et éventuellement « Nº 2 » pour une autre option.'));
@@ -145,7 +149,7 @@ async function load(){
 }
 function summarizeChoices(person,answer){
   const summary=[];
-  for(const [dir,label] of [['A','Aller'],['R','Retour']]){
+  for(const [dir,label] of choiceDirections(person)){
     if(!(person.options[dir]||[]).length)continue;
     const candidates=person.options[dir];
     const first=candidates.findIndex(option=>option.id===answer[dir]);
@@ -158,7 +162,7 @@ function summarizeChoices(person,answer){
 }
 function answerFor(person){
   const result={personId:person.id};
-  for(const dir of ['A','R']){
+  for(const [dir] of choiceDirections(person)){
     const candidates=person.options[dir]||[];
     const chosen=$('choice-form').querySelector('input[name="p:'+person.id+':'+dir+'"]:checked');
     const backup=$('choice-form').querySelector('input[name="p:'+person.id+':'+dir+':backup"]:checked');
@@ -168,7 +172,7 @@ function answerFor(person){
   return result;
 }
 function checkAnswer(person,answer){
-  for(const dir of ['A','R']){
+  for(const [dir] of choiceDirections(person)){
     if((person.options[dir]||[]).length&&!answer[dir]){
       notice('Choisissez d’abord le trajet nº 1 pour '+travelerGreeting(person)+'.',true);return false;
     }

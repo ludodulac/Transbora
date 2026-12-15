@@ -502,3 +502,17 @@ border-radius:9px;padding:9px 10px;font-size:.86rem;font-weight:750;color:#7b460
 #register-cards{margin:0}
 #etape-2 #new-participant-options .wizard-manual{margin:0 10px 10px}
 #new-participant-options .text-button{justify-self:center;min-height:44px}
+.extra-trip-editor{grid-column:1/-1;min-width:0}
+.extra-trip-editor>.secondary{font-size:.84rem;min-height:44px}
+.extra-trip-editor .inline-feedback:empty,.extra-trip-form[hidden]{display:none}
+.extra-trip-list{padding:0;margin:0 0 8px;list-style:none;display:grid;gap:6px}
+.extra-trip-list[hidden]{display:none}
+.extra-trip-list li,.extra-trip-form{background:#f7fbf5;border:1px solid #b7dcbe;border-radius:11px;padding:12px}
+.extra-trip-list li>span,.extra-trip-list li>strong{display:block;overflow-wrap:anywhere}
+.extra-trip-list li>span{font-size:.83rem;margin-top:3px}
+.extra-trip-form{margin-top:8px}
+.extra-trip-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.extra-trip-fields label{min-width:0}
+.extra-trip-fields input{width:100%;min-width:0;min-height:44px}
+.extra-trip-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+@media(max-width:620px){.extra-trip-fields{grid-template-columns:1fr}}

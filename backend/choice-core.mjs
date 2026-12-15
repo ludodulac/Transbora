@@ -1,5 +1,7 @@
 /** Native Transbora choice backend — isolated pure logic, testable without Netlify. */
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
+import {MAX_EXTRA_TRIPS,extraTripId,choiceDirections} from '../site/event-extra-trips.mjs';
+import {isoDate,normalize} from '../site/events-model.mjs';
 
 const MAX_PEOPLE=100, MAX_OPTIONS=5, LIFETIME=45*24*3600*1000;
 const json=(value,status=200)=>new Response(JSON.stringify(value),{
@@ -35,6 +37,17 @@ function checkedEvent(e){
     throw new Error('La fin doit être postérieure au début de présence.');
   return {title,destination,startDate,startTime,endDate,endTime};
 }
+function checkedExtraTrips(input){
+  if(input==null)return [];
+  if(!Array.isArray(input)||input.length>MAX_EXTRA_TRIPS)throw Error('Voyageur : trop de trajets supplémentaires.');
+  return input.map((trip,index)=>{
+    const id=extraTripId(index);
+    const from=safe(trip?.from,140),to=safe(trip?.to,140),date=isoDate(trip?.date);
+    if(trip?.id!==id||from.length<3||to.length<3||normalize(from)===normalize(to)||!date)
+      throw Error('Voyageur : trajet supplémentaire invalide.');
+    return {id,from,to,date};
+  });
+}
 function checkedPeople(raw){
   if(!Array.isArray(raw)||!raw.length||raw.length>MAX_PEOPLE)
     throw new Error('Entre 1 et 100 voyageurs requis.');
@@ -44,19 +57,20 @@ function checkedPeople(raw){
     if(!/^[A-Za-z0-9_-]{1,40}$/.test(id)||!last||!from||seen.has(id))
       throw new Error('Voyageur incomplet ou en double.');
     seen.add(id);
+    const extraTrips=checkedExtraTrips(p.extraTrips);
     const options={};
-    for(const dir of ['A','R']){
+    for(const [dir] of choiceDirections({extraTrips})){
       const input=p.options?.[dir]||[];
       if(!Array.isArray(input)||input.length>MAX_OPTIONS)
         throw new Error('Trop de propositions pour '+(first||last));
       const ids=new Set();
       options[dir]=input.map(o=>{
         const id=safe(o.id,180),label=safe(o.label,400);
-        if(!id||!label||ids.has(id))throw new Error('Proposition manquante ou doublon.');
+        if(!id||!label||id==='NONE'||ids.has(id))throw new Error('Proposition manquante ou doublon.');
         ids.add(id);return {id,label};
       });
     }
-    return {id,first,last,departure:from,options,
+    return {id,first,last,departure:from,options,...(extraTrips.length?{extraTrips}:{}),
       onsite:{A:p.onsite?.A===true,R:p.onsite?.R===true},
       routeEnds:{
         A:{from:safe(p.routeEnds?.A?.from||from,140),to:safe(p.routeEnds?.A?.to,140)},
@@ -146,9 +160,9 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
             const answer=await replies.get(prefix('r',record.id+'/'+p.id),{type:'json'});
             // This token already grants access to this group / traveler, not to
             // the organizer's booking tracking or private owner credential.
-            return {...p,answered:Boolean(answer),answer:answer?{
-              A:answer.A??null,R:answer.R??null,A2:answer.A2??null,R2:answer.R2??null
-            }:null};
+            return {...p,answered:Boolean(answer),answer:answer?Object.fromEntries(
+              choiceDirections(p).flatMap(([dir])=>[[dir,answer[dir]??null],[dir+'2',answer[dir+'2']??null]])
+            ):null};
           }));
           return json({event:record.event,mode:record.mode,people,expiresAt:record.expiresAt});
         }
@@ -161,7 +175,7 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
           const p=authorized.find(x=>x.id===answer.personId);
           if(!p||chosen.has(p.id))return failure('Voyageur inconnu.');
           const values={};
-          for(const d of ['A','R']){
+          for(const [d] of choiceDirections(p)){
             if(!p.options[d].length){values[d]=null;continue;}
             const selected=safe(answer[d],180);
             if(selected!=='NONE'&&!p.options[d].some(o=>o.id===selected))
@@ -195,9 +209,9 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
           // A private organizer-only confirmation of an ACTUAL purchase.
           // Never interpret an artist's choice or a GTFS timetable as a booked seat.
           const personId=safe(body.personId,40),direction=body.direction;
-          if(!['A','R'].includes(direction))return failure('Sens de trajet invalide.');
           const person=record.people.find(p=>p.id===personId);
           if(!person)return failure('Voyageur inconnu.');
+          if(!choiceDirections(person).some(([dir])=>dir===direction))return failure('Sens de trajet invalide.');
           if(typeof body.booked!=='boolean')return failure('Statut de réservation invalide.');
           const key=prefix('b',eventId+'/'+personId);
           const state=await bookings.get(key,{type:'json'})||{A:null,R:null};
@@ -214,7 +228,7 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
             // This updates only Transbora tracking: it cannot cancel/refund a ticket.
             state[direction]=null;
           }
-          if(state.A||state.R)await bookings.setJSON(key,state);
+          if(Object.values(state).some(Boolean))await bookings.setJSON(key,state);
           else await bookings.delete(key);
           return json({saved:true,booking:state});
         }

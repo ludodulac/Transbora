@@ -1,6 +1,8 @@
 import {enableDesktopEventTimes,parseEventTime} from './event-time-input.mjs';
 import {fromRows,displayName,plain,MAX_PARTICIPANTS,isoDate,deduplicateStopName} from './events-model.mjs';
 import {prepareFeeds,planEvent,eventBoundaries,eventForPerson} from './event-planner.mjs';
+import {renderExtraTripEditor} from './event-extra-trip-editor.mjs';
+import {extraTripLabel} from './event-extra-trips.mjs';
 import {attachParticipantRegister} from './event-participant-register.mjs';
 import {attachCommuneInput} from './commune-suggestions.mjs';
 import {stationSuggestions} from './station-suggestions.mjs';
@@ -12,7 +14,7 @@ import {serviceSummary,sameClockOptions} from './journey-display.mjs';
 import {api,buildChoicePeople,choiceUrl,statusUrl,textLinks} from './native-choices.mjs';
 import {draftFields,draftTravellerFields,hasDraftWork,saveDraft,restoreDraft,eraseDraft} from './event-draft.mjs';
 import {registerHistory,parseOwnerLink} from './event-history.mjs';
-import {fetchOfficialJourneys,mergeOfficialJourneys} from './sncf-compare.mjs';
+import {fetchOfficialJourneys,mergeOfficialJourneys,fetchOfficialExtraTrip,mergeOfficialExtraTrips} from './sncf-compare.mjs';
 import {curateJourneys} from './journey-quality.mjs';
 import {
   buildTemplate,buildOrganizer,buildIndividual,bytes,saveBytes,fileName,
@@ -284,7 +286,12 @@ function renderPeople(){
     });
     const personalized=personOptionalFields.some(([key])=>p[key]);
     if(personalized)content.append(node('span','person-custom-badge','Horaires ou lieux personnalisés'));
-    item.append(content,remove,settings);frag.append(item);
+    const extraEditor=renderExtraTripEditor(document,p,{
+      eventPlace:defaults.outwardDestination,eventDate:defaults.arrivalDate,attachStationInput,
+      desktop:window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches===true,
+      onChange:()=>{invalidate();scheduleDraft();}
+    });
+    item.append(content,remove,settings,extraEditor);frag.append(item);
   });
   holder.append(frag);
 }
@@ -506,14 +513,16 @@ function renderSearchResults(issues){
     card.append(node('strong',null,displayName(p)+' · '+p.departure));
     const line=node('div','recap-columns');
     const requested=readEvent();
-    for(const [label,list,dates] of [
-      ...(requested.includeOutward?[['ALLER',plan.outward,plan.outwardDates||[plan.outwardDate]]]:[]),
-      ...(requested.includeReturn?[['RETOUR',plan.returning,plan.returnDates||[plan.returnDate]]]:[])
+    for(const [label,list,dates,reason] of [
+      ...(requested.includeOutward?[['ALLER',plan.outward,plan.outwardDates||[plan.outwardDate],plan.reasons?.A]]:[]),
+      ...(requested.includeReturn?[['RETOUR',plan.returning,plan.returnDates||[plan.returnDate],plan.reasons?.R]]:[]),
+      ...(plan.extraTrips||[]).map((trip,index)=>[
+        extraTripLabel(trip,index),trip.routes,[trip.date],trip.reason
+      ])
     ]){
       const side=node('div','recap-side');
       side.append(node('span','pill',label+' · meilleurs horaires'));
       if(!list.length){
-        const reason=plan.reasons?.[label==='ALLER'?'A':'R'];
         const explanations={
           unknown_origin:'Ville de départ absente de nos horaires.',
           unknown_destination:'Ville d’arrivée absente de nos horaires.',
@@ -709,17 +718,27 @@ async function compareWithSncf(event,settings){
     for(const [kind,enabled] of [['A',event.includeOutward],['R',event.includeReturn]]){
       if(enabled)tasks.push({person,kind});
     }
+    for(const trip of plans.get(person.id)?.extraTrips||[])tasks.push({person,trip});
   }
   let cursor=0,added=0,success=0,failed=0,outside=0;
   const run=async()=>{
     while(cursor<tasks.length&&!stopRequested){
-      const {person,kind}=tasks[cursor++];
-      const additional=await fetchOfficialJourneys(event,person,kind,settings,state=>{
+      const {person,kind,trip}=tasks[cursor++];
+      const diagnostic=state=>{
         if(state==='success')success++;
         else if(state==='outside_coverage')outside++;
         else failed++;
-      });
+      };
+      const additional=await (trip?fetchOfficialExtraTrip(trip,settings,diagnostic):
+        fetchOfficialJourneys(event,person,kind,settings,diagnostic));
       if(!additional.length)continue;
+      if(trip){
+        const prior=new Set(trip.routes.map(x=>x.key||x.id));
+        trip.routes=mergeOfficialExtraTrips(trip.routes,additional,settings.maxOptions);
+        added+=trip.routes.filter(x=>!prior.has(x.key||x.id)).length;
+        trip.reason=null;
+        continue;
+      }
       const plan=plans.get(person.id);
       if(!plan)continue;
       const prop=kind==='A'?'outward':'returning';
@@ -760,11 +779,13 @@ $('search-everyone').addEventListener('click',async()=>{
     for(const plan of plans.values()){
       plan.outward=curateJourneys(plan.outward,'A');
       plan.returning=curateJourneys(plan.returning,'R');
+      for(const trip of plan.extraTrips||[])trip.routes=curateJourneys(trip.routes,'R');
     }
     const gaps=participants.reduce((total,p)=>{
       const plan=plans.get(p.id);
       return total+(event.includeOutward&&!plan.outward.length?1:0)
-        +(event.includeReturn&&!plan.returning.length?1:0);
+        +(event.includeReturn&&!plan.returning.length?1:0)
+        +(plan.extraTrips||[]).filter(trip=>!trip.routes.length).length;
     },0);
     renderSearchResults(result.issues);
     renderIndividualButtons(event);
