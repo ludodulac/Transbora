@@ -1,5 +1,6 @@
 import {normalize} from './events-model.mjs';
-import {PARTICIPANTS_KEY,listLocalParticipants,saveLocalParticipant} from './local-participants.mjs';
+import {PARTICIPANTS_KEY} from './local-participants.mjs';
+import {directoryList,directorySave,inPersonalSpace} from './personal-space.mjs';
 
 export function eventTraveler(record){
  // Older profiles only store the full name. Preserve it without guessing the split.
@@ -13,7 +14,7 @@ export function attachParticipantRegister({root,form,onAdd}){
  const status=pick('register-status'),panel=pick('register-selection'),select=pick('register-person');
  const search=pick('register-search'),cards=pick('register-cards'),add=pick('register-add');
  const cardInput=form.querySelector('#add-reduction-cards');
- let people=[];
+ let people=[],generation=0;
  const selected=()=>people.find(person=>person.id===select.value)||null;
  function sync(){
    const person=selected();
@@ -31,11 +32,16 @@ export function attachParticipantRegister({root,form,onAdd}){
    if([...select.options].some(option=>option.value===previous))select.value=previous;
    sync();
  }
- function refresh(){
+ async function refresh(){
+   const request=++generation;
+   if(inPersonalSpace()){add.disabled=true;status.textContent='Chargement du répertoire…';}
    try{
-     people=listLocalParticipants().sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+     const list=await directoryList();
+     if(request!==generation)return;
+     people=list.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
      status.textContent=people.length?'':'Aucun participant enregistré. Tu peux en créer un ci-dessous.';
    }catch(error){
+     if(request!==generation)return;
      people=[];status.textContent=error.message;
    }
    panel.hidden=!people.length;render();
@@ -53,8 +59,8 @@ export function attachParticipantRegister({root,form,onAdd}){
    if(onAdd(eventTraveler(p)))status.textContent=p.name+' a été ajouté à cet événement.';
    else status.textContent='Ce participant n’a pas été ajouté. Vérifie la liste de l’événement.';
  });
- return {create(person){
-   saveLocalParticipant({...person,reductionCards:cardInput.value});
-   if(root.open)refresh();
+ return {async create(person){
+   await directorySave({...person,reductionCards:cardInput.value});
+   if(root.open)await refresh();
  }};
 }

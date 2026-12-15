@@ -12,8 +12,8 @@
 <main class="container event-main participant-directory">
  <section class="panel event-panel">
   <div class="screen-heading"><h1>Participants</h1></div>
-  <p class="muted">Tes fiches sont enregistrées dans ce navigateur, sans compte.</p>
-  <button type="button" class="primary" id="new-profile" aria-expanded="false" aria-controls="profile-form">＋ Nouveau participant</button>
+  <p class="muted" id="profile-scope">Tes fiches sont enregistrées dans ce navigateur, sans compte.</p>
+  <button type="button" class="primary" id="new-profile" disabled aria-expanded="false" aria-controls="profile-form">＋ Nouveau participant</button>
   <form id="profile-form" class="wizard-manual profile-form" hidden>
    <div class="two-inline">
     <label>Prénom<input name="first" maxlength="90" required></label>

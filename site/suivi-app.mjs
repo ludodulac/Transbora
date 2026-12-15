@@ -1,4 +1,5 @@
 import {choiceDirections,isExtraTripId} from './event-extra-trips.mjs';
+import {inPersonalSpace,scopedStorage,removePersonalEvent} from './personal-space.mjs';
 import {api,choiceUrl,textLinks} from './native-choices.mjs';
 import {registerHistory,forgetHistory} from './event-history.mjs';
 import {appendReadableRoute} from './route-label.mjs';
@@ -14,7 +15,7 @@ async function refresh({confirmUpdate=false}={}){
   try{
     report=await api('status',{eventId,ownerKey});
     // Also capture an older owner link opened directly or from another device.
-    registerHistory(globalThis.localStorage,{eventId,ownerKey,event:report.event,peopleCount:report.people.length});
+    registerHistory(scopedStorage(),{eventId,ownerKey,event:report.event,peopleCount:report.people.length});
     $('heading').textContent=report.event.title;
     $('description').textContent='Lieu : '+report.event.destination+
       ' · '+report.people.length+' voyageur(s)';
@@ -154,7 +155,8 @@ $('remove').addEventListener('click',async()=>{
   if(!confirm('Supprimer ce dossier, tous les liens et les réponses ? Cette action est définitive.'))return;
   try{
     await api('remove',{eventId,ownerKey});
-    forgetHistory(globalThis.localStorage,eventId);
+    forgetHistory(scopedStorage(),eventId);
+    if(inPersonalSpace())await removePersonalEvent(eventId).catch(()=>{});
     report=null;$('result').hidden=true;$('toolbar').hidden=true;
     history.replaceState({},'',location.pathname);
     notice('Dossier supprimé, liens désactivés.');

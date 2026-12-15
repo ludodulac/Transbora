@@ -1,7 +1,9 @@
+import {inPersonalSpace,personalHistory,scopedStorage,syncPersonalEvent} from './personal-space.mjs';
 import {api} from './native-choices.mjs';
 import {readHistory,registerHistory,parseOwnerLink,ownerUrl} from './event-history.mjs';
 
 const $=id=>document.getElementById(id);
+const storage=scopedStorage();
 const node=(tag,cls,label)=>{
   const e=document.createElement(tag);
   if(cls)e.className=cls;
@@ -14,13 +16,17 @@ function notice(message,error=false){
 }
 const date=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?
   d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
-function refreshList(){
-  const data=readHistory(localStorage);
+async function refreshList(){
+  let data;
+  if(inPersonalSpace()){
+    try{data=await personalHistory();}
+    catch(error){notice(error.message,true);data=[];}
+  }else data=readHistory(storage);
   const host=$('history-list');
   host.replaceChildren();
   if(!data.length){
     const empty=node('div','history-empty');
-    empty.append(node('p',null,'Aucun événement enregistré sur cet appareil.'));
+    empty.append(node('p',null,inPersonalSpace()?'Aucun événement enregistré dans cet espace.':'Aucun événement enregistré sur cet appareil.'));
     const help=node('p',null,'Créez un événement ou ajoutez un ancien dossier avec son lien de suivi ci-dessous.');
     empty.append(help);host.append(empty);return;
   }
@@ -52,10 +58,11 @@ async function addExisting(link){
   const keys=parseOwnerLink(link,location.origin);
   if(!keys)throw new Error('Ce lien de suivi est invalide. Utilisez le lien privé reçu lors de la création.');
   const report=await api('status',keys);
-  if(!registerHistory(localStorage,{...keys,event:report.event,peopleCount:report.people.length}))
+  if(inPersonalSpace())await syncPersonalEvent(keys.eventId,keys.ownerKey);
+  else if(!registerHistory(storage,{...keys,event:report.event,peopleCount:report.people.length}))
     throw new Error('Impossible de mémoriser le dossier sur cet appareil. Vérifiez votre espace de stockage.');
   notice('Dossier retrouvé : '+report.event.title+'.');
-  refreshList();
+  await refreshList();
 }
 $('history-import').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -68,10 +75,10 @@ $('history-import').addEventListener('submit',async e=>{
 refreshList();
 // Earlier releases saved only one private URL in the current browser session.
 let old='';
-try{old=sessionStorage.getItem('transbora_last_dashboard')||'';}catch(_e){}
-if(old && parseOwnerLink(old,location.origin)){
+try{old=scopedStorage(sessionStorage).getItem('transbora_last_dashboard')||'';}catch(_e){}
+if(!inPersonalSpace() && old && parseOwnerLink(old,location.origin)){
   const ref=parseOwnerLink(old,location.origin);
-  if(!readHistory(localStorage).some(item=>item.eventId===ref.eventId)){
+  if(!readHistory(storage).some(item=>item.eventId===ref.eventId)){
     addExisting(old).catch(()=>{/* Do not erase an inaccessible earlier link. */});
   }
 }

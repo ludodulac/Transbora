@@ -1,5 +1,6 @@
 /** Native Transbora choice backend — isolated pure logic, testable without Netlify. */
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
+import {isPersonalAction,personalAction} from './personal-space.mjs';
 import {MAX_EXTRA_TRIPS,extraTripId,choiceDirections} from '../site/event-extra-trips.mjs';
 import {isoDate,normalize} from '../site/events-model.mjs';
 
@@ -110,6 +111,7 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
     try{body=await takeBody(req);}catch{return failure('Requête JSON invalide.');}
     const op=body.action;
     try{
+      if(isPersonalAction(op))return await personalAction(req,body,{getStore,json,clock,allowCreate:openDemo()});
       const events=getStore('transbora-event-records');
       const links=getStore('transbora-private-links');
       const replies=getStore('transbora-choice-replies');

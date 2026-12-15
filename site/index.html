@@ -3,14 +3,22 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Transbora — organiser des trajets pour un événement et retrouver ses dossiers.">
 <title>Transbora</title>
-<link rel="stylesheet" href="./style.css"></head>
+<link rel="stylesheet" href="./style.css"><script type="module" src="./home-personal.mjs"></script></head>
 <body>
 <header><div class="container bar"><a class="quick-brand" href="./index.html">🚆 Transbora</a></div></header>
 <main class="container home-main">
- <nav class="home-actions" aria-label="Choisir une action">
+ <nav id="home-navigation" class="home-actions" aria-label="Choisir une action">
   <a href="./events.html?new=1" class="home-action home-main-action">＋ Nouvel événement</a>
   <a href="./mes-evenements.html" class="home-action">📂 Mes événements</a>
   <a href="./participants.html" class="home-action">👥 Participants</a>
   <a href="./recherche.html" class="home-action">🚆 Recherche rapide</a>
  </nav>
+ <section class="home-personal panel">
+  <p id="personal-status" role="status">Pour retrouver tes participants et tes dossiers sur un autre ordinateur, crée ton adresse personnelle une seule fois.</p>
+  <button type="button" class="secondary" id="personal-create" disabled>Créer mon adresse personnelle</button>
+  <div id="personal-actions" hidden>
+   <button type="button" class="secondary" id="personal-copy">Copier mon adresse personnelle</button>
+  </div>
+  <button type="button" class="secondary" id="personal-close" hidden>Quitter l’espace personnel</button>
+ </section>
 </main></body></html>

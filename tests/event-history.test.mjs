@@ -33,6 +33,7 @@ test('do not list forged, cross-domain or malformed owner links',()=>{
  const origin='https://transbora-ludo.netlify.app';
  const link=ownerUrl(id,ownerKey,origin+'/mes-evenements.html');
  assert.deepEqual(parseOwnerLink(link,origin),{eventId:id,ownerKey});
+ assert.deepEqual(parseOwnerLink(origin+'/suivi#event='+id+'&key='+ownerKey,origin),{eventId:id,ownerKey});
  assert.equal(parseOwnerLink('https://evil.example/suivi.html#event='+id+'&key='+ownerKey,origin),null);
  assert.equal(parseOwnerLink(origin+'/choix.html#event='+id+'&key='+ownerKey,origin),null);
  assert.equal(parseOwnerLink(origin+'/suivi.html#event=missing&key=bad',origin),null);

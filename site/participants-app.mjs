@@ -1,9 +1,12 @@
 import {normalize} from './events-model.mjs';
-import {PARTICIPANTS_KEY,listLocalParticipants,saveLocalParticipant,removeLocalParticipant} from './local-participants.mjs';
+import {PARTICIPANTS_KEY} from './local-participants.mjs';
+import {directoryList,directorySave,directoryRemove,inPersonalSpace} from './personal-space.mjs';
 
 const $=id=>document.getElementById(id);
 const form=$('profile-form'),status=$('profile-status'),search=$('profile-search'),holder=$('profile-list');
-let editing='';
+let editing='',generation=0;
+const personal=inPersonalSpace();
+if(personal)$('profile-scope').textContent='Tes fiches sont enregistrées dans ton espace personnel et accessibles avec la même adresse.';
 const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
 function feedback(text='',error=false){
  status.textContent=text;status.classList.toggle('error-text',error);
@@ -20,11 +23,17 @@ function close(){
 function button(label,act){
  const element=node('button','mini-button',label);element.type='button';element.onclick=act;return element;
 }
-function render(){
- holder.replaceChildren();
+async function render(){
+ const request=++generation;
  let people;
- try{people=listLocalParticipants().sort((a,b)=>a.name.localeCompare(b.name,'fr'));}
- catch(error){feedback(error.message,true);return;}
+ try{
+  people=(await directoryList()).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  if(request!==generation)return;
+ }catch(error){if(request===generation)feedback(error.message,true);return;}
+ lastPeople=people;draw(people);
+}
+function draw(people){
+ holder.replaceChildren();
  $('profile-search-label').hidden=!people.length;
  const query=normalize(search.value);
  const found=people.filter(p=>normalize(p.name+' '+p.departure).includes(query));
@@ -36,12 +45,12 @@ function render(){
   const actions=node('div','profile-actions');
   const edit=button('Modifier',()=>open(person));
   edit.setAttribute('aria-label','Modifier '+person.name);
-  const remove=button('Supprimer',()=>{
-   if(!confirm('Supprimer la fiche de '+person.name+' de ce navigateur ? Les événements existants sont conservés.'))return;
+  const remove=button('Supprimer',async()=>{
+   if(!confirm('Supprimer la fiche de '+person.name+' du répertoire ? Les événements existants sont conservés.'))return;
    try{
-    removeLocalParticipant(person.id);
+    await directoryRemove(person.id);
     if(editing===person.id)close();
-    render();feedback('Fiche supprimée.');
+    await render();feedback('Fiche supprimée.');
    }catch(error){feedback(error.message,true);}
   });
   remove.setAttribute('aria-label','Supprimer '+person.name);
@@ -49,14 +58,22 @@ function render(){
  }
 }
 $('new-profile').onclick=()=>open();
+$('new-profile').disabled=false;
 $('cancel-profile').onclick=()=>{close();feedback();};
-search.oninput=render;
-form.addEventListener('submit',event=>{
+// Search filters the current snapshot; it never sends private search text to the server.
+let lastPeople=[];
+search.oninput=()=>draw(lastPeople);
+
+form.addEventListener('submit',async event=>{
  event.preventDefault();
+ const submit=form.querySelector('button[type="submit"]');
+ if(submit.disabled)return;
+ submit.disabled=true;
  try{
-  saveLocalParticipant({id:editing,...Object.fromEntries(new FormData(form))});
-  search.value='';close();render();feedback('Fiche enregistrée dans ce navigateur.');
+  await directorySave({id:editing,...Object.fromEntries(new FormData(form))});
+  search.value='';close();await render();feedback(personal?'Fiche enregistrée dans ton espace personnel.':'Fiche enregistrée dans ce navigateur.');
  }catch(error){feedback(error.message,true);}
+ finally{submit.disabled=false;}
 });
 window.addEventListener('storage',event=>{if(event.key===PARTICIPANTS_KEY||event.key===null)render();});
 window.addEventListener('pageshow',render);

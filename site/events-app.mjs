@@ -1,6 +1,7 @@
 import {enableDesktopEventTimes,parseEventTime} from './event-time-input.mjs';
 import {fromRows,displayName,plain,MAX_PARTICIPANTS,isoDate,deduplicateStopName} from './events-model.mjs';
 import {prepareFeeds,planEvent,eventBoundaries,eventForPerson} from './event-planner.mjs';
+import {inPersonalSpace,scopedStorage,syncPersonalEvent} from './personal-space.mjs';
 import {renderExtraTripEditor} from './event-extra-trip-editor.mjs';
 import {extraTripLabel} from './event-extra-trips.mjs';
 import {attachParticipantRegister} from './event-participant-register.mjs';
@@ -22,6 +23,8 @@ import {
 } from './excel-exports.mjs';
 
 const $=id=>document.getElementById(id);
+const draftStorage=scopedStorage();
+const browserSession=scopedStorage(globalThis.sessionStorage);
 const SITE_FILE_SIZE=5*1024*1024;
 let manifest=null,participants=[],plans=new Map(),choices={},prepared=null,officialRules=new Map();
 let isBusy=false,hasSearched=false,nextId=1,activeStep=1,currentView='wizard';
@@ -136,7 +139,7 @@ function storeDraft(){
   clearTimeout(draftSaving);draftSaving=null;
   if(pendingDraft||!globalThis.localStorage)return;
   const draft={fields:currentDraftFields(),participants,step:activeStep,destinationCommune:eventPlace.selection};
-  if(hasDraftWork(draft,draftDefaults))saveDraft(localStorage,draft);
+  if(hasDraftWork(draft,draftDefaults))saveDraft(draftStorage,draft);
 }
 function scheduleDraft(){
   if(pendingDraft)return;
@@ -147,7 +150,7 @@ function flushPendingDraft(){
   if(draftSaving!==null)storeDraft();
 }
 function discardCurrentDraft(){
-  if(!eraseDraft(localStorage))return false;
+  if(!eraseDraft(draftStorage))return false;
   clearTimeout(draftSaving);draftSaving=null;pendingDraft=null;
   return true;
 }
@@ -360,7 +363,7 @@ async function init(){
   }
   for(const id of draftTravellerFields)$(id).addEventListener('input',scheduleDraft);
   draftDefaults=currentDraftFields();
-  const saved=restoreDraft(localStorage);
+  const saved=restoreDraft(draftStorage);
   if(hasDraftWork(saved,draftDefaults)){
     pendingDraft=saved;
     const dialog=$('resume-event-draft');
@@ -453,7 +456,7 @@ const participantRegister=attachParticipantRegister({
   root:$('participant-register'),form:travelerForm,onAdd:addEventTraveler
 });
 $('register-link').addEventListener('click',flushPendingDraft);
-travelerForm.addEventListener('submit',event=>{
+travelerForm.addEventListener('submit',async event=>{
   event.preventDefault();
   if(participants.length>=MAX_PARTICIPANTS){
     msg($('import-status'),'Limite de 100 voyageurs atteinte.',true);return;
@@ -465,8 +468,13 @@ travelerForm.addEventListener('submit',event=>{
     msg($('import-status'),'Renseigne le nom et le départ, ainsi que le prénom si demandé.',true);return;
   }
   if(create){
-    try{participantRegister.create(person);}
+    const button=$('create-participant');
+    if(button.disabled)return;
+    const manual=$('add-person');
+    button.disabled=manual.disabled=true;
+    try{await participantRegister.create(person);}
     catch(error){msg($('import-status'),error.message,true);return;}
+    finally{button.disabled=manual.disabled=false;}
   }
   const added=addEventTraveler(person);
   if(added||create){
@@ -815,17 +823,18 @@ async function copyLink(value){
   try{await navigator.clipboard.writeText(value);shareStatus('✓ Lien copié.');}
   catch{window.prompt('Copiez ce lien :',value);}
 }
-function renderPublished(record,mode){
+async function renderPublished(record,mode){
   published={...record,mode};
   $('share-mode-options').hidden=true;
   $('cancel-mode-switch').hidden=true;
   const dashboard=statusUrl(record.eventId,record.ownerKey);
   $('native-status-link').href=dashboard;
+  if(inPersonalSpace())$('native-status-link').removeAttribute('target');
   $('open-replies-native').href=dashboard;
   updateRepliesUI();
-  try{sessionStorage.setItem('transbora_last_dashboard',dashboard);}
+  try{browserSession.setItem('transbora_last_dashboard',dashboard);}
   catch{ /* Private mode: organizer must save the displayed link. */ }
-  const saved=registerHistory(globalThis.localStorage,{
+  const saved=registerHistory(draftStorage,{
     eventId:record.eventId,ownerKey:record.ownerKey,
     event:readEvent(),peopleCount:participants.length
   });
@@ -841,10 +850,14 @@ function renderPublished(record,mode){
     copy.type='button';copy.addEventListener('click',()=>copyLink(url));
     actions.append(visit,copy);row.append(actions);host.append(row);
   }
+  let historyStatus=saved?' Dossier ajouté à « Mes événements ».':
+    ' Attention : la liste locale est indisponible, conservez le lien privé de suivi.';
+  if(inPersonalSpace()){
+    try{await syncPersonalEvent(record.eventId,record.ownerKey);historyStatus=' Dossier ajouté à ton espace personnel.';}
+    catch(error){historyStatus=' Synchronisation incomplète. Conserve le lien privé de suivi pour retrouver ce dossier.';}
+  }
   $('native-ready').hidden=false;
-  shareStatus(record.links.length+' lien(s) créés.'+
-    (saved?' Dossier ajouté à « Mes événements ».':
-     ' Attention : la liste locale est indisponible, conservez le lien privé de suivi.'));
+  shareStatus(record.links.length+' lien(s) créés.'+historyStatus);
 }
 async function createNativeLinks(mode){
   try{
@@ -862,13 +875,13 @@ async function createNativeLinks(mode){
       const result=await api('switch_mode',{
         eventId:published.eventId,ownerKey:published.ownerKey,mode
       });
-      renderPublished(result,mode);
+      await renderPublished(result,mode);
     }else{
       const event=readEvent();
       const people=buildChoicePeople(event,participants,plans);
       busy(true);shareStatus('Création des liens privés…');
       const result=await api('create',{event,people,mode});
-      renderPublished(result,mode);
+      await renderPublished(result,mode);
     }
     $('native-ready').scrollIntoView({behavior:'smooth',block:'start'});
     $('native-ready').focus();
