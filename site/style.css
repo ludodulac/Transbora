@@ -31,3 +31,5 @@
 
 /* A shortcut appears only for a draft in this browser and workspace. */
 [data-draft-resume][hidden], [data-draft-slot]:has([data-draft-resume][hidden]){display:none}
+/* Keep the quick-search select labels inside their track on narrow screens. */
+#search-form .fields>label{min-width:0}
