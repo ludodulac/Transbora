@@ -171,3 +171,32 @@ test('M2: duplicate person assignment refused and wrong passwords locked out',as
  assert.equal((await client.call('login',
     {email:'jeanne@example.org',password:'my-long-test-password'})).status,429);
 });
+
+test('participant picker is private and projects only travel fields of that organization',async()=>{
+ const {owner,handle}=await setup();
+ const visitor=createClient(handle);
+ const view={type:'person',view:'event-travel'};
+ assert.equal((await visitor.call('list',view)).status,401);
+ const created=await owner.call('save',{type:'person',record:{
+   name:'Anne Marie Dupont',first:'Anne Marie',last:'Dupont',departure:'Brest',
+   reductionCards:'Carte Avantage, carte TER',email:'private@example.org',
+   phone:'0102030405',preferences:'Ne pas transférer'
+ }});
+ assert.equal(created.status,200);
+ const listing=await owner.call('list',view);
+ assert.deepEqual(listing.data.items,[{name:'Anne Marie Dupont',first:'Anne Marie',
+   last:'Dupont',departure:'Brest',reductionCards:'Carte Avantage, carte TER'}]);
+ const legacyEdit=await owner.call('save',{type:'person',record:{
+   id:created.data.item.id,name:'Anne Marie Dupont',departure:'Rennes',reductionCards:'Carte TER'
+ }});
+ assert.equal(legacyEdit.data.item.first,'Anne Marie');
+ assert.equal(legacyEdit.data.item.last,'Dupont');
+
+ assert.equal((await visitor.call('bootstrap',{
+   setupKey:secret,organizationName:'Autre',email:'second@example.org',password:'long-test-password'
+ })).status,201);
+ assert.equal((await visitor.call('login',{email:'second@example.org',password:'long-test-password'})).status,200);
+ assert.deepEqual((await visitor.call('list',view)).data.items,[]);
+ await owner.call('logout');
+ assert.equal((await owner.call('list',view)).status,401);
+});

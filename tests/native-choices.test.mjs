@@ -169,3 +169,15 @@ test('booked markers persist through group/personal link switches and are remove
   assert.equal(removed.status,200);
   assert.equal(f.stores.get('transbora-booking-states').size,0);
 });
+
+test('a participant imported from a legacy full-name-only profile can receive a link',async()=>{
+ const f=fixture();
+ const created=await f.call('create',{event:f.event,people:[{...f.people[0],first:'',
+   last:'Irène de Chavannes',reductionCards:'Ne pas transférer'
+ }],mode:'individual'},'very-private-secret-123');
+ assert.equal(created.status,201);
+ const viewed=await f.call('view',{token:created.data.links[0].token});
+ assert.equal(viewed.data.people[0].last,'Irène de Chavannes');
+ assert.equal(viewed.data.people[0].first,'');
+ assert.equal(JSON.stringify(viewed.data).includes('Ne pas transférer'),false);
+});

@@ -26,6 +26,7 @@
   <nav class="drawer-nav" aria-label="Navigation">
   <a href="./index.html" class="drawer-link">🏠 Accueil</a>
   <a id="menu-replies" href="./mes-evenements.html" class="drawer-link">📂 Mes événements et réponses</a>
+  <a href="./organisation.html?connexion&amp;participants=1" class="drawer-link">👥 Participants</a>
   <button type="button" id="menu-event" class="drawer-link">✏️ Brouillon en cours</button>
   <button type="button" id="clear-saved-draft" class="drawer-link">＋ Nouvel événement</button>
   <a href="./recherche.html" class="drawer-link">🚆 Recherche rapide</a>
@@ -92,11 +93,29 @@
 
   <section class="panel event-panel wizard-screen" id="etape-2" data-step="2" aria-labelledby="step-two-heading" hidden>
    <div class="screen-heading"><span class="screen-icon">02</span><h1 id="step-two-heading" tabindex="-1">Voyageurs</h1><span id="participants-total" class="count-bubble">0</span></div>
-   <form id="manual-person" class="wizard-manual">
-    <div class="two-inline"><label>Prénom<input id="add-first" placeholder="Sophie" maxlength="90" required></label><label>Nom<input id="add-last" placeholder="Martin" maxlength="90" required></label></div>
-    <label>Départ<input id="add-from" list="event-stations" placeholder="Brest" maxlength="140" required></label>
-    <button type="submit" class="secondary action-button" id="add-person">＋ Ajouter</button>
-   </form>
+   <details class="settings-fold participant-register" id="participant-register">
+    <summary>👥 Choisir un participant enregistré</summary>
+    <div class="register-body">
+     <p id="register-status" class="inline-feedback" role="status"></p>
+     <div id="register-selection" hidden>
+      <label>Rechercher un nom<input type="search" id="register-search" autocomplete="off"></label>
+      <label>Participant<select id="register-person"></select></label>
+      <p id="register-cards" class="small"></p>
+      <button type="button" id="register-add" class="secondary" disabled>Ajouter à cet événement</button>
+     </div>
+     <a id="register-link" href="./organisation.html?connexion&amp;participants=1">Ouvrir le répertoire privé</a>
+    </div>
+   </details>
+   <details class="settings-fold participant-register" id="new-participant-options">
+    <summary>＋ Créer un nouveau participant</summary>
+    <form id="manual-person" class="wizard-manual">
+     <div class="two-inline"><label>Prénom<input id="add-first" placeholder="Sophie" maxlength="90" required></label><label>Nom<input id="add-last" placeholder="Martin" maxlength="100" required></label></div>
+     <label>Départ<input id="add-from" list="event-stations" placeholder="Brest" maxlength="140" required></label>
+     <label>Cartes de réduction (noms uniquement)<input id="add-reduction-cards" maxlength="240" placeholder="Facultatif"></label>
+     <button type="submit" class="secondary action-button" id="create-participant">Enregistrer la fiche et ajouter</button>
+     <button type="submit" class="text-button" id="add-person">Ajouter seulement à cet événement</button>
+    </form>
+   </details>
    <div class="people-head"><strong>Participants</strong><button type="button" class="text-button" id="clear-participants">Tout effacer</button></div>
    <div id="participants-list" class="people-list" aria-live="polite"><p class="muted">Aucun voyageur.</p></div>
    <div class="secondary-import">

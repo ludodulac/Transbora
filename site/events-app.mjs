@@ -1,6 +1,7 @@
 import {enableDesktopEventTimes,parseEventTime} from './event-time-input.mjs';
 import {fromRows,displayName,plain,MAX_PARTICIPANTS,isoDate,deduplicateStopName} from './events-model.mjs';
 import {prepareFeeds,planEvent,eventBoundaries,eventForPerson} from './event-planner.mjs';
+import {attachParticipantRegister} from './event-participant-register.mjs';
 import {attachCommuneInput} from './commune-suggestions.mjs';
 import {stationSuggestions} from './station-suggestions.mjs';
 import {officialIndex} from './connections.mjs';
@@ -158,8 +159,9 @@ function loadSavedDraft(data){
     if(field?.type==='checkbox')field.checked=value===true || value==='true';
     else if(field && value!==undefined)field.value=String(value);
   }
+  if(draftTravellerFields.some(id=>$(id).value))$('new-participant-options').open=true;
   eventPlace.restore(data.destinationCommune);
-  participants=data.participants.filter(p=>p.first&&p.last&&p.departure)
+  participants=data.participants.filter(p=>p.last&&p.departure)
     .map(p=>({...p,departure:deduplicateStopName(p.departure)}));
   nextId=1+Math.max(0,...participants.map(p=>Number(String(p.id).replace(/^P-/,''))||0));
   renderPeople();
@@ -429,21 +431,45 @@ $('import-participants').addEventListener('change',async event=>{
     busy(false);event.target.value='';
   }
 });
-$('manual-person').addEventListener('submit',event=>{
+const travelerForm=$('manual-person');
+function addEventTraveler(person){
+  if(participants.length>=MAX_PARTICIPANTS){
+    msg($('import-status'),'Limite de 100 voyageurs atteinte.',true);return false;
+  }
+  const {added,duplicates,corrected}=includeParticipants([person]);
+  useResultStatus((added?'Voyageur ajouté.':'Personne déjà présente.')+
+    (corrected?' Nom de ville répété automatiquement corrigé : '+deduplicateStopName(person.departure)+'.':''),
+    duplicates?['Doublon ignoré.']:[]);
+  return Boolean(added);
+}
+const participantRegister=attachParticipantRegister({
+  root:$('participant-register'),form:travelerForm,onAdd:addEventTraveler,
+  onNotice:message=>msg($('import-status'),message)
+});
+$('register-link').addEventListener('click',flushPendingDraft);
+travelerForm.addEventListener('submit',async event=>{
   event.preventDefault();
   if(participants.length>=MAX_PARTICIPANTS){
     msg($('import-status'),'Limite de 100 voyageurs atteinte.',true);return;
   }
   const person={first:$('add-first').value.trim(),last:$('add-last').value.trim(),
     departure:$('add-from').value.trim(),outwardDate:'',returnDate:'',notes:''};
-  if(!person.first||!person.last||person.departure.length<3){
-    msg($('import-status'),'Prénom, nom et lieu de départ sont obligatoires.',true);return;
+  const create=event.submitter?.id==='create-participant';
+  if(((create||$('add-first').required)&&!person.first)||!person.last||person.departure.length<3){
+    msg($('import-status'),'Renseigne le nom et le départ, ainsi que le prénom si demandé.',true);return;
   }
-  const {added,duplicates,corrected}=includeParticipants([person]);
-  useResultStatus((added?'Voyageur ajouté.':'Personne déjà présente.')+
-    (corrected?' Nom de ville répété automatiquement corrigé : '+deduplicateStopName(person.departure)+'.':''),
-    duplicates?['Doublon ignoré.']:[]);
-  if(added)event.target.reset();
+  if(create){
+    try{await participantRegister.create(person);}
+    catch(error){msg($('import-status'),error.message,true);return;}
+  }
+  const added=addEventTraveler(person);
+  if(added||create){
+    travelerForm.reset();
+    $('add-first').required=true;
+    $('new-participant-options').open=false;
+    scheduleDraft();
+  }
+  if(create)msg($('import-status'),added?'Fiche enregistrée et voyageur ajouté.':'Fiche enregistrée. Ce voyageur était déjà dans l’événement.');
 });
 $('clear-participants').addEventListener('click',()=>{
   if(!participants.length)return;

@@ -79,7 +79,11 @@ function passFields(kind,body,old,org){
     if(!name)throw Error('Le nom est obligatoire.');
     const mail=safe(body.email,180);
     if(mail&&!at(mail))throw Error('Adresse électronique invalide.');
-    return {...base,name,email:mail,departure:safe(body.departure,150),
+    const first=safe(body.first,90),last=safe(body.last,90);
+    // An older editor can still save the existing full name without losing its parts.
+    const nameParts=first&&last&&safe(first+' '+last,100)===name?{first,last}:
+      old?.name===name&&old.first&&old.last?{first:old.first,last:old.last}:{};
+    return {...base,name,...nameParts,email:mail,departure:safe(body.departure,150),
       phone:safe(body.phone,50),reductionCards:safe(body.reductionCards,240),
       preferences:safe(body.preferences,600)};
   }
@@ -197,7 +201,12 @@ export function createWorkspaceHandler({getStore,masterKey,clock=()=>Date.now()}
       const type=body.type;
       if(!['person','event','participation','option','choice','booking','note'].includes(type))
         return deny('Catégorie invalide.',400);
-      return json({items:await all(store,type,org)});
+      const items=await all(store,type,org);
+      if(type==='person'&&body.view==='event-travel'){
+        return json({items:items.map(({name,first,last,departure,reductionCards})=>
+          ({name,first,last,departure,reductionCards}))});
+      }
+      return json({items});
     }
     if(action==='save'){
       if(!['manager','editor'].includes(session.role))return deny('Lecture seule.');

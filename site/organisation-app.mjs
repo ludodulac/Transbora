@@ -1,4 +1,5 @@
 /** TRANSBORA — organizer workbench. All user content uses textContent. */
+import {workspaceApi} from './workspace-api.mjs';
 import {createRehearsalApi} from './organizer-rehearsal.mjs';
 const $=id=>document.getElementById(id);
 const state={user:null,data:{},mode:'login',tab:'overview',demo:false};
@@ -26,19 +27,8 @@ function feedback(message,error=false,auth=false){
  const e=$(auth?'auth-feedback':'global-feedback');
  e.textContent=message;e.classList.toggle('error',error);e.hidden=false;
 }
-async function api(action,payload={}){
- if(state.demo)return rehearsal(action,payload);
- let response;
- try{
-  response=await fetch('/api/transbora-workspace',{
-   method:'POST',credentials:'same-origin',cache:'no-store',
-   headers:{'content-type':'application/json'},body:JSON.stringify({action,...payload})
-  });
- }catch{throw Error('Le service sécurisé est momentanément indisponible.');}
- let result={};try{result=await response.json()}catch{}
- if(!response.ok)throw Error(result.error||'Action refusée ('+response.status+').');
- return result;
-}
+const entry=new URLSearchParams(location.search);
+const api=(action,payload)=>state.demo?rehearsal(action,payload):workspaceApi(action,payload);
 function showMode(mode){
  state.mode=mode;
  $('bootstrap-fields').hidden=mode!=='bootstrap';
@@ -147,7 +137,7 @@ async function connect(){
  $('team-secret-hint').hidden=!state.demo;
  $('user-identity').textContent=state.demo?'Essai sur cet appareil (non partagé)':$('user-identity').textContent;
  $('month-filter').value=new Date().toISOString().slice(0,7);
- await reload();showTab('overview');
+ await reload();showTab(entry.has('participants')?'people':'overview');
 }
 function showTab(tab){
  state.tab=tab;
@@ -177,7 +167,9 @@ function renderEverything(){
   const edit=node('button','item-action','Modifier la fiche');
   edit.type='button';edit.addEventListener('click',()=>{
     const form=$('person-form');form.dataset.recordId=p.id;
-    for(const field of ['name','departure','email','phone','reductionCards','preferences'])
+    form.elements.first.value=p.first||'';
+    form.elements.last.value=p.last||p.name;
+    for(const field of ['departure','email','phone','reductionCards','preferences'])
       form.elements[field].value=p[field]||'';
     form.querySelector('button').textContent='Enregistrer les modifications';
     form.scrollIntoView?.({behavior:'smooth',block:'start'});
@@ -293,7 +285,8 @@ function bindForm(id,create){
  });
 }
 bindForm('person-form',fd=>({type:'person',record:{
- name:val(fd,'name'),departure:val(fd,'departure'),
+ first:val(fd,'first'),last:val(fd,'last'),
+ name:[val(fd,'first'),val(fd,'last')].filter(Boolean).join(' '),departure:val(fd,'departure'),
  email:val(fd,'email'),phone:val(fd,'phone'),
  reductionCards:val(fd,'reductionCards'),preferences:val(fd,'preferences')}}));
 bindForm('event-form',fd=>({type:'event',record:{
@@ -357,7 +350,7 @@ async function startDemo(){
  catch(error){$('global-feedback').hidden=false;feedback(error.message,true);}
 }
 if(inviteToken){$('login-panel').hidden=false;}
-else if(new URLSearchParams(location.search).has('connexion')){
+else if(entry.has('connexion')){
  $('login-panel').hidden=false;
  api('me').then(connect).catch(()=>{});
 }else{

@@ -495,3 +495,10 @@ border-radius:9px;padding:9px 10px;font-size:.86rem;font-weight:750;color:#7b460
 @media(max-width:470px){
   .event-clock-dials{grid-template-columns:1fr}
 }
+.participant-register{margin-bottom:12px}
+.register-body{padding:0 16px 14px}
+.participant-register a{display:inline-block;margin-top:8px}
+#register-selection:not([hidden]){display:grid;gap:8px;align-items:start}
+#register-cards{margin:0}
+#etape-2 #new-participant-options .wizard-manual{margin:0 10px 10px}
+#new-participant-options .text-button{justify-self:center;min-height:44px}

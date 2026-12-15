@@ -25,7 +25,7 @@ export function saveDraft(storage,draft,now=Date.now()){
     const people=(draft.participants||[]).slice(0,100).map(p=>({
       id:String(p.id||'').slice(0,40),
       first:String(p.first||'').slice(0,90),
-      last:String(p.last||'').slice(0,90),
+      last:String(p.last||'').slice(0,100),
       departure:String(p.departure||'').slice(0,140),
       outwardDate:String(p.outwardDate||''),returnDate:String(p.returnDate||''),
       outwardOrigin:String(p.outwardOrigin||'').slice(0,140),

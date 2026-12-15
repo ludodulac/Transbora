@@ -20,7 +20,7 @@ async function refresh({confirmUpdate=false}={}){
     const summary=$('summary');summary.replaceChildren();
     for(const p of report.people){
       const row=node('article','summary-row');
-      row.append(node('strong',null,p.first+' '+p.last));
+      row.append(node('strong',null,[p.first,p.last].filter(Boolean).join(' ')));
       const out=stationPair(p,'A',report.event.destination),ret=stationPair(p,'R',report.event.destination);
       row.append(node('p','station-summary','Aller : '+out.from+' → '+out.to));
       row.append(node('p','station-summary','Retour : '+ret.from+' → '+ret.to));
@@ -136,7 +136,7 @@ $('download').addEventListener('click',()=>{
       const booking=p.booking?.[dir];
       const state=booking?(booking.optionId===p.answer?.[dir]?'Billet acheté':'⚠ Choix modifié après achat'):
         !p.answer?'En attente':p.answer?.[dir]==='NONE'?'À revoir':'À acheter';
-      csv.push([p.first+' '+p.last,p.departure,label,name,backup?.label||'—',state,
+      csv.push([[p.first,p.last].filter(Boolean).join(' '),p.departure,label,name,backup?.label||'—',state,
         p.answer?.updatedAt?new Date(p.answer.updatedAt).toLocaleString('fr-FR'):'',
         booking?.bookedAt?new Date(booking.bookedAt).toLocaleString('fr-FR'):''].map(escape).join(';'));
     }

@@ -40,15 +40,15 @@ function checkedPeople(raw){
     throw new Error('Entre 1 et 100 voyageurs requis.');
   const seen=new Set();
   return raw.map((p)=>{
-    const id=safe(p.id,40),first=safe(p.first,85),last=safe(p.last,85),from=safe(p.departure,140);
-    if(!/^[A-Za-z0-9_-]{1,40}$/.test(id)||!first||!last||!from||seen.has(id))
+    const id=safe(p.id,40),first=safe(p.first,85),last=safe(p.last,100),from=safe(p.departure,140);
+    if(!/^[A-Za-z0-9_-]{1,40}$/.test(id)||!last||!from||seen.has(id))
       throw new Error('Voyageur incomplet ou en double.');
     seen.add(id);
     const options={};
     for(const dir of ['A','R']){
       const input=p.options?.[dir]||[];
       if(!Array.isArray(input)||input.length>MAX_OPTIONS)
-        throw new Error('Trop de propositions pour '+first);
+        throw new Error('Trop de propositions pour '+(first||last));
       const ids=new Set();
       options[dir]=input.map(o=>{
         const id=safe(o.id,180),label=safe(o.label,400);

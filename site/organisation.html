@@ -36,7 +36,7 @@
  <div class="notice">🧪 <strong>Version pilote indépendante</strong> : les événements déjà créés sur le site de recherche ne sont pas encore importés automatiquement. <a href="./mes-evenements.html">Accéder à mes anciens dossiers ↗</a></div>
  <nav id="tabs" class="tabs" aria-label="Espaces de travail">
   <button type="button" data-tab="overview" aria-current="page">📅 Le mois</button>
-  <button type="button" data-tab="people">👥 Personnes</button>
+  <button type="button" data-tab="people">👥 Participants</button>
   <button type="button" data-tab="events">🎭 Événements</button>
   <button type="button" data-tab="travels">🚆 Déplacements</button>
   <button type="button" data-tab="notes">📝 Notes</button>
@@ -52,13 +52,15 @@
   <h2>Événements et budgets</h2><div id="budget-output" class="cards"></div>
  </section>
  <section id="panel-people" class="tab-panel" hidden>
-  <h2>Répertoire des personnes</h2><p class="muted">Une fiche stable, des préférences et des notes conservées.</p>
+  <h2>Participants</h2><p class="muted">Retrouve ces fiches dans l’étape « Voyageurs » d’un événement.</p>
+  <p><a href="./events.html">← Aller aux événements</a></p>
   <form id="person-form" class="form-grid panel nested">
-   <label>Nom *<input name="name" required maxlength="100" placeholder="Sophie Test"></label>
+   <label>Prénom<input name="first" maxlength="90" placeholder="Sophie"></label>
+   <label>Nom *<input name="last" required maxlength="100" placeholder="Martin"></label>
    <label>Gare ou ville habituelle<input name="departure" maxlength="150" placeholder="Paris"></label>
    <label>E-mail<input name="email" type="email"></label>
    <label>Téléphone<input name="phone" maxlength="50"></label>
-   <label>Cartes de réduction<input name="reductionCards" maxlength="240" placeholder="Carte Avantage"></label>
+   <label>Cartes de réduction<input name="reductionCards" maxlength="240" placeholder="Carte Avantage, carte TER…"></label>
    <label>Préférences de voyage<input name="preferences" maxlength="600"></label>
    <button class="primary">Enregistrer la personne</button>
   </form>

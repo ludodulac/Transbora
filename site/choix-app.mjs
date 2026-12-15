@@ -1,6 +1,8 @@
 import {api} from './native-choices.mjs';
 import {appendReadableRoute} from './route-label.mjs';
 import {stationPair} from './traveler-stations.mjs';
+const travelerLabel=person=>[person.first,person.last].filter(Boolean).join(' ');
+const travelerGreeting=person=>person.first||person.last;
 const $=id=>document.getElementById(id);
 let documentData=null,shareToken='';
 const notice=(message,error=false)=>{$('status').textContent=message;$('status').classList.toggle('error',error);$('status').hidden=false;};
@@ -18,7 +20,7 @@ async function load(){
     const root=$('people');root.replaceChildren();
     for(const person of people){
       const card=node('section','traveler');
-      card.append(node('h2','traveler-name',person.first+' '+person.last));
+      card.append(node('h2','traveler-name',travelerLabel(person)));
       const out=stationPair(person,'A',event.destination),ret=stationPair(person,'R',event.destination);
       card.append(node('p','subtitle','Aller : '+out.from+' → '+out.to+' · Retour : '+ret.from+' → '+ret.to));
       if(!person.options.A.length&&!person.options.R.length)
@@ -78,14 +80,14 @@ async function load(){
       }
       card.append(editor);
       if(mode==='group'){
-        const confirm=node('button','main-button person-confirm','✓ Confirmer les choix de '+person.first);
+        const confirm=node('button','main-button person-confirm','✓ Confirmer les choix de '+travelerGreeting(person));
         confirm.type='button';
         const receipt=node('section','traveler-saved');
         receipt.hidden=true;
         receipt.setAttribute('role','status');
         receipt.setAttribute('aria-live','polite');
         receipt.tabIndex=-1;
-        const heading=node('h3',null,'✅ Choix de '+person.first+' enregistrés !');
+        const heading=node('h3',null,'✅ Choix de '+travelerGreeting(person)+' enregistrés !');
         const recap=node('p','saved-choices-summary');
         const info=node('p','saved-choices-note','Votre réponse a été transmise à l’organisateur. Aucun billet n’a encore été acheté.');
         const edit=node('button','link-button','Modifier mes choix');
@@ -99,7 +101,7 @@ async function load(){
         const closeEditor=(answer,focus)=>{
           person.answer=answer;
           person.answered=true;
-          state.textContent='✅ Choix enregistrés pour '+person.first;
+          state.textContent='✅ Choix enregistrés pour '+travelerGreeting(person);
           recap.textContent=summarizeChoices(person,answer);
           editor.hidden=true;
           receipt.hidden=false;
@@ -118,7 +120,7 @@ async function load(){
           confirm.disabled=true;
           const previous=confirm.textContent;
           confirm.textContent='Enregistrement…';
-          feedback.textContent='Enregistrement pour '+person.first+'…';
+          feedback.textContent='Enregistrement pour '+travelerGreeting(person)+'…';
           try{
             await api('submit',{token:shareToken,answers:[answer]});
             feedback.textContent='';
@@ -168,7 +170,7 @@ function answerFor(person){
 function checkAnswer(person,answer){
   for(const dir of ['A','R']){
     if((person.options[dir]||[]).length&&!answer[dir]){
-      notice('Choisissez d’abord le trajet nº 1 pour '+person.first+'.',true);return false;
+      notice('Choisissez d’abord le trajet nº 1 pour '+travelerGreeting(person)+'.',true);return false;
     }
     if(answer[dir+'2']&&(answer[dir+'2']===answer[dir]||answer[dir]==='NONE')){
       notice('Le deuxième choix doit être différent du premier.',true);return false;
