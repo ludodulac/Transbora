@@ -9,7 +9,7 @@ import {durationText} from './engine.mjs';
 import {riskDetails} from './risk-details.mjs';
 import {serviceSummary,sameClockOptions} from './journey-display.mjs';
 import {api,buildChoicePeople,choiceUrl,statusUrl,textLinks} from './native-choices.mjs';
-import {draftFields,saveDraft,restoreDraft,eraseDraft} from './event-draft.mjs';
+import {draftFields,draftTravellerFields,hasDraftWork,saveDraft,restoreDraft,eraseDraft} from './event-draft.mjs';
 import {registerHistory,parseOwnerLink} from './event-history.mjs';
 import {fetchOfficialJourneys,mergeOfficialJourneys} from './sncf-compare.mjs';
 import {curateJourneys} from './journey-quality.mjs';
@@ -24,7 +24,7 @@ let manifest=null,participants=[],plans=new Map(),choices={},prepared=null,offic
 let isBusy=false,hasSearched=false,nextId=1,activeStep=1,currentView='wizard';
 let published=null;
 let searchWorker=null,cancelActiveSearch=null,stopRequested=false;
-let draftSaving=null,restoredDraft=false;
+let draftSaving=null,restoredDraft=false,pendingDraft=null,draftDefaults={};
 let stationNames=[];
 const placeInput=$('event-destination');
 const eventPlace=attachCommuneInput({input:placeInput,list:$('event-communes'),status:$('event-place-status'),
@@ -123,22 +123,36 @@ function invalidate(){
   msg($('reply-status'),'');
   updateButtons();
 }
-function storeDraft(){
-  if(!globalThis.localStorage)return;
-  const fields=Object.fromEntries(draftFields.map(id=>{
+function currentDraftFields(){
+  return Object.fromEntries(draftFields.map(id=>{
     const field=$(id);
     return [id,!field?'':field.type==='checkbox'?field.checked:field.value];
   }));
-  saveDraft(localStorage,{fields,participants,step:activeStep,destinationCommune:eventPlace.selection});
+}
+function storeDraft(){
+  clearTimeout(draftSaving);draftSaving=null;
+  if(pendingDraft||!globalThis.localStorage)return;
+  const draft={fields:currentDraftFields(),participants,step:activeStep,destinationCommune:eventPlace.selection};
+  if(hasDraftWork(draft,draftDefaults))saveDraft(localStorage,draft);
 }
 function scheduleDraft(){
+  if(pendingDraft)return;
   clearTimeout(draftSaving);
   draftSaving=setTimeout(storeDraft,150);
 }
-function loadSavedDraft(){
-  if(!globalThis.localStorage)return false;
-  const data=restoreDraft(localStorage);
-  if(!data)return false;
+function flushPendingDraft(){
+  if(draftSaving!==null)storeDraft();
+}
+function discardCurrentDraft(){
+  if(!eraseDraft(localStorage))return false;
+  clearTimeout(draftSaving);draftSaving=null;pendingDraft=null;
+  return true;
+}
+window.addEventListener('pagehide',flushPendingDraft);
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden')flushPendingDraft();
+});
+function loadSavedDraft(data){
   for(const id of draftFields){
     const field=$(id),value=data.fields[id];
     if(field?.type==='checkbox')field.checked=value===true || value==='true';
@@ -149,9 +163,8 @@ function loadSavedDraft(){
     .map(p=>({...p,departure:deduplicateStopName(p.departure)}));
   nextId=1+Math.max(0,...participants.map(p=>Number(String(p.id).replace(/^P-/,''))||0));
   renderPeople();
-  showStep(data.step,{focus:false});
   restoredDraft=true;
-  return true;
+  showStep(data.step,{save:false});
 }
 function labelPerson(p){
   return displayName(p)+' · '+p.departure;
@@ -336,9 +349,30 @@ async function init(){
     $(id).addEventListener('change',()=>{invalidate();scheduleDraft();});
     $(id).addEventListener('input',scheduleDraft);
   }
-  if(new URLSearchParams(location.search).get('new')==='1')eraseDraft(localStorage);
-  else loadSavedDraft();
-  updateTravelOptions();
+  for(const id of draftTravellerFields)$(id).addEventListener('input',scheduleDraft);
+  draftDefaults=currentDraftFields();
+  const saved=restoreDraft(localStorage);
+  if(hasDraftWork(saved,draftDefaults)){
+    pendingDraft=saved;
+    const dialog=$('resume-event-draft');
+    const title=saved.fields['event-title']?.trim()||'Événement sans nom';
+    $('draft-name').textContent=title+' · Étape '+saved.step+' sur 4';
+    dialog.addEventListener('cancel',event=>event.preventDefault());
+    $('resume-draft').onclick=()=>{
+      const draft=pendingDraft;
+      pendingDraft=null;dialog.close();
+      loadSavedDraft(draft);updateTravelOptions();updateRiskMode();
+      status(draft.step===3?'Brouillon repris. Vous pouvez relancer la recherche des trajets.':'Brouillon repris.');
+    };
+    $('discard-draft').onclick=()=>{
+      if(!discardCurrentDraft()){
+        $('draft-error').textContent='Ce navigateur n’a pas pu effacer le brouillon.';
+        return;
+      }
+      dialog.close();$('event-title').focus();
+    };
+    dialog.showModal();
+  }
   try{
     const response=await fetch('./data/manifest.json',{cache:'no-store'});
     if(!response.ok)throw new Error('HTTP '+response.status);
@@ -932,7 +966,7 @@ $('import-replies').addEventListener('change',async e=>{
 /** One active wizard screen and one main footer action, never a long scrolling form. */
 const screenIds=['etape-1','etape-2','etape-3','etape-4'];
 const screenTitles=['Événement','Voyageurs','Trajets','Liens'];
-function showStep(number,{focus=true}={}){
+function showStep(number,{focus=true,save=true}={}){
   activeStep=Math.max(1,Math.min(4,number));
   currentView='wizard';
   $('wizard-shell').hidden=false;
@@ -948,7 +982,7 @@ function showStep(number,{focus=true}={}){
     dot.classList.toggle('done',i<activeStep-1);
   });
   updateButtons();
-  scheduleDraft();
+  if(save)scheduleDraft();
   if(focus)$(screenIds[activeStep-1]).querySelector('h1')?.focus?.();
   window.scrollTo({top:0,behavior:'instant'});
 }
@@ -987,7 +1021,7 @@ $('wizard-next').addEventListener('click',()=>{
 $('wizard-back').addEventListener('click',()=>{if(activeStep>1)showStep(activeStep-1);});
 $('clear-saved-draft').addEventListener('click',()=>{
   if(!confirm('Créer un nouvel événement ? Le brouillon actuel sera remplacé, mais vos dossiers déjà créés seront conservés.'))return;
-  eraseDraft(localStorage);
+  if(!discardCurrentDraft()){status('Impossible d’effacer le brouillon dans ce navigateur.',true);return;}
   location.assign('./events.html?new=1');
 });
 $('menu-event').addEventListener('click',()=>{
@@ -1012,6 +1046,6 @@ function toggleHelp(show,{focus=true}={}){
 $('help-open').addEventListener('click',()=>toggleHelp($('help-drawer').getAttribute('aria-hidden')==='true'));
 $('help-close').addEventListener('click',()=>toggleHelp(false));
 $('help-backdrop').addEventListener('click',()=>toggleHelp(false));
-showStep(1,{focus:false});
+showStep(1,{focus:false,save:false});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('help-drawer').classList.contains('open'))toggleHelp(false);});
 init();

@@ -457,3 +457,30 @@ border-radius:9px;padding:9px 10px;font-size:.86rem;font-weight:750;color:#7b460
 .commune-options li:is(:hover,[aria-selected="true"]) { background:#e6effc }
 .commune-options small { color:#41506a; font-size:.82rem }
 .access-time-fields { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+
+.draft-dialog { box-sizing:border-box; width:min(440px,calc(100% - 24px)); padding:20px; border:1px solid #c5ceda; border-radius:14px; color:#17212b; background:#fff }
+.draft-dialog::backdrop { background:#10203088 }
+.draft-dialog h2 { margin:0 0 .6rem }
+.draft-dialog p { margin:.55rem 0; overflow-wrap:anywhere }
+.draft-dialog #draft-error:empty { display:none }
+.draft-name { font-weight:750 }
+.draft-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem }
+.draft-actions button { min-height:44px; flex:1 1 auto }
+/* Desktop click-to-pick clock; native touch controls are unchanged. */
+.event-time-controls{display:flex;align-items:stretch;gap:6px;margin-top:8px}
+.event-time-controls input{font-variant-numeric:tabular-nums}
+.event-time-trigger{padding:0 12px;white-space:nowrap;font-size:.86rem}
+.event-time-trigger:hover{background:#d9ebed}
+.event-clock{width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--tb-line);border-radius:18px;padding:20px;color:var(--tb-ink);box-shadow:0 20px 70px #112c4855}
+.event-clock::backdrop{background:#132f43a0}
+.event-clock header,.event-clock footer{display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;color:inherit;padding:0}
+.event-clock h2{margin:0;font-size:1.04rem}
+.event-clock output{font-size:1.5rem;font-variant-numeric:tabular-nums;font-weight:840;color:#08666d;line-height:1.2}
+.event-clock fieldset{margin:15px 0;padding:0;border:0;min-width:0}
+.event-clock legend{font-weight:780;font-size:.87rem;padding:0 0 6px}
+.event-clock-grid{display:grid;grid-template-columns:repeat(var(--clock-columns),minmax(0,1fr));gap:4px}
+.event-clock-grid button{padding:0;min-height:31px;border:1px solid #d4e4e6;background:#f4f9fa;color:#234e5c;border-radius:6px;font-size:.83rem;font-variant-numeric:tabular-nums}
+.event-clock-grid button:hover{background:#d9ebed}
+.event-clock-grid button[aria-pressed=true]{background:#087a80;border-color:#087a80;color:white}
+.event-clock button:focus-visible,.event-time-trigger:focus-visible{outline:2px solid #0a6b75;outline-offset:1px}
+.event-clock footer{justify-content:flex-end;font-size:.9rem}

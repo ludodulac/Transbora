@@ -35,6 +35,16 @@
   </details>
  </div>
 </aside>
+<dialog id="resume-event-draft" class="draft-dialog" aria-labelledby="draft-title" aria-describedby="draft-description">
+ <h2 id="draft-title">Reprendre le brouillon ?</h2>
+ <p id="draft-name" class="draft-name"></p>
+ <p id="draft-description">Repartir de zéro efface uniquement ce brouillon. Les événements déjà créés restent dans « Mes événements ».</p>
+ <p id="draft-error" role="alert"></p>
+ <div class="draft-actions">
+  <button type="button" class="primary" id="resume-draft" autofocus>Reprendre</button>
+  <button type="button" class="secondary" id="discard-draft">Repartir de zéro</button>
+ </div>
+</dialog>
 <main class="container event-main">
  <div id="wizard-shell" data-step="1">
   <nav class="wizard-progress" aria-label="Avancement" aria-live="polite">

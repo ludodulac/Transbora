@@ -2,10 +2,19 @@ import {normalizeCommune} from './commune-suggestions.mjs';
 /** Autosave only the working draft on THIS browser, never tokens or ticket data. */
 export const DRAFT_KEY='transbora_event_draft_v013';
 const TTL=7*86400000;
+export const draftTravellerFields=['add-first','add-last','add-from'];
 const ACCEPTED_FIELDS=['event-title','event-destination','event-start-date','event-start-time',
   'event-end-date','event-end-time','include-outward','include-return','arrival-margin',
-  'departure-margin','ev-mode','ev-buffer','ev-count','ev-reduced-margin','ev-risky-interstation'];
+  'departure-margin','ev-mode','ev-buffer','ev-count','ev-reduced-margin','ev-risky-interstation',...draftTravellerFields];
 export const draftFields=ACCEPTED_FIELDS;
+export function hasDraftWork(draft,defaults){
+ if(draft?.participants?.length)return true;
+ return ACCEPTED_FIELDS.some(id=>{
+  const value=draft?.fields?.[id];
+  // Missing fields in an old draft do not count as changes.
+  return (typeof value==='boolean'||typeof value==='string'&&value.trim()!=='')&&value!==defaults[id];
+ });
+}
 function validSelection(value,fields){
  const selection=normalizeCommune(value);
  return selection?.name===String(fields['event-destination']||'').trim()?selection:null;

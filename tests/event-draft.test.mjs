@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {saveDraft,restoreDraft,eraseDraft,DRAFT_KEY,draftFields} from '../site/event-draft.mjs';
+import {saveDraft,restoreDraft,eraseDraft,hasDraftWork,DRAFT_KEY,draftFields} from '../site/event-draft.mjs';
 
 function storage(){
  const map=new Map();
@@ -39,4 +39,12 @@ test('draft expires in seven days and can be explicitly deleted',()=>{
  assert.equal(restoreDraft(store,7*86400000+3000).step,3);
  assert.equal(eraseDraft(store),true);
  assert.equal(restoreDraft(store,7*86400000+3000),null);
+});
+test('opening a blank event is not a draft, but any actual edit or pending traveller is',()=>{
+ const defaults={'event-title':'','event-start-time':'14:00','include-return':true,'add-first':''};
+ assert.equal(hasDraftWork(null,defaults),false);
+ assert.equal(hasDraftWork({fields:defaults,participants:[]},defaults),false);
+ assert.equal(hasDraftWork({fields:{'include-return':false}},defaults),true);
+ assert.equal(hasDraftWork({fields:{'add-first':'Sophie'}},defaults),true);
+ assert.equal(hasDraftWork({participants:[{first:'Sophie'}]},defaults),true);
 });
