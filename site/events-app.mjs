@@ -1,5 +1,7 @@
+import {enableDesktopEventTimes,parseEventTime} from './event-time-input.mjs';
 import {fromRows,displayName,plain,MAX_PARTICIPANTS,isoDate,deduplicateStopName} from './events-model.mjs';
 import {prepareFeeds,planEvent,eventBoundaries,eventForPerson} from './event-planner.mjs';
+import {attachCommuneInput} from './commune-suggestions.mjs';
 import {stationSuggestions} from './station-suggestions.mjs';
 import {officialIndex} from './connections.mjs';
 import {parisTime,parisDate} from './time-zones.mjs';
@@ -24,6 +26,11 @@ let published=null;
 let searchWorker=null,cancelActiveSearch=null,stopRequested=false;
 let draftSaving=null,restoredDraft=false;
 let stationNames=[];
+const placeInput=$('event-destination');
+const eventPlace=attachCommuneInput({input:placeInput,list:$('event-communes'),status:$('event-place-status'),
+  stationMatches:value=>stationSuggestions(stationNames,value,12),
+  onSelect:()=>placeInput.dispatchEvent(new Event('change',{bubbles:true}))
+});
 const eventFieldIds=['event-title','event-destination','event-start-date','event-start-time','event-end-date',
   'event-end-time','include-outward','include-return','arrival-margin','departure-margin',
   'ev-mode','ev-buffer','ev-count','ev-reduced-margin','ev-risky-interstation'];
@@ -59,18 +66,19 @@ function readEvent(){
   const title=$('event-title').value.trim();
   const destination=$('event-destination').value.trim();
   const startDate=$('event-start-date').value,endDate=$('event-end-date').value;
-  const startTime=$('event-start-time').value,endTime=$('event-end-time').value;
+  const startTime=parseEventTime($('event-start-time').value),endTime=parseEventTime($('event-end-time').value);
   const includeOutward=$('include-outward').checked;
   const includeReturn=$('include-return').checked;
   const outwardDate='';
   const returnDate='';
   if(!includeOutward&&!includeReturn)
     throw new Error('Sélectionnez au moins un trajet : aller ou retour.');
-  if(!title||!destination||destination.length<3||!startDate||!endDate||!startTime||!endTime)
+  if(!title||!destination||destination.length<3||!startDate||!endDate)
     throw new Error('Indiquez le nom, le lieu, le début et la fin de l’événement.');
+  if(!startTime||!endTime)throw new Error('Saisissez les heures au format 24 h, par exemple 17:03.');
   if(!isoDate(startDate)||!isoDate(endDate)||(outwardDate&&!isoDate(outwardDate))||(returnDate&&!isoDate(returnDate)))
     throw new Error('Date d’événement, d’aller ou de retour invalide.');
-  const out={title,destination,startDate,startTime,endDate,endTime,outwardDate,returnDate,
+  const out={title,destination,...(eventPlace.selection?{destinationCommune:eventPlace.selection}:{}),startDate,startTime,endDate,endTime,outwardDate,returnDate,
     includeOutward,includeReturn,
     arrivalMargin:Number($('arrival-margin').value),departureMargin:Number($('departure-margin').value)};
   eventBoundaries(out);
@@ -121,7 +129,7 @@ function storeDraft(){
     const field=$(id);
     return [id,!field?'':field.type==='checkbox'?field.checked:field.value];
   }));
-  saveDraft(localStorage,{fields,participants,step:activeStep});
+  saveDraft(localStorage,{fields,participants,step:activeStep,destinationCommune:eventPlace.selection});
 }
 function scheduleDraft(){
   clearTimeout(draftSaving);
@@ -136,6 +144,7 @@ function loadSavedDraft(){
     if(field?.type==='checkbox')field.checked=value===true || value==='true';
     else if(field && value!==undefined)field.value=String(value);
   }
+  eventPlace.restore(data.destinationCommune);
   participants=data.participants.filter(p=>p.first&&p.last&&p.departure)
     .map(p=>({...p,departure:deduplicateStopName(p.departure)}));
   nextId=1+Math.max(0,...participants.map(p=>Number(String(p.id).replace(/^P-/,''))||0));
@@ -195,8 +204,8 @@ function renderPeople(){
       outwardOrigin:p.departure,returnDestination:p.departure,
       outwardDestination:$('event-destination').value,
       returnOrigin:$('event-destination').value,
-      arrivalDate:$('event-start-date').value,arrivalTime:$('event-start-time').value,
-      releaseDate:$('event-end-date').value,releaseTime:$('event-end-time').value
+      arrivalDate:$('event-start-date').value,arrivalTime:parseEventTime($('event-start-time').value),
+      releaseDate:$('event-end-date').value,releaseTime:parseEventTime($('event-end-time').value)
     };
     const primary=node('div','person-custom-main');
     const advanced=document.createElement('details');advanced.className='person-advanced';
@@ -283,6 +292,10 @@ function includeParticipants(items){
   return {added,duplicates,corrected};
 }
 async function init(){
+  enableDesktopEventTimes(
+    [$('event-start-time'),$('event-end-time')],
+    window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches===true
+  );
   // The prototype no longer needs the old owner activation code. Remove any
   // previous locally saved credential without touching event drafts or links.
   try{globalThis.localStorage?.removeItem('transbora_owner_activation_v1');}catch(_e){}
@@ -342,7 +355,7 @@ async function init(){
     }catch(_error){/* Suggestions are optional; manual city names still work. */}
     stationNames=Array.isArray(stations)?stations.filter(x=>typeof x==='string'):[];
     fillStationSuggestions('');
-    for(const id of ['event-destination','add-from'])attachStationInput($(id));
+    attachStationInput($('add-from'));
   }catch(error){
     status('Recherche indisponible : '+error.message+'. Le modèle Excel reste téléchargeable.',true);
   }

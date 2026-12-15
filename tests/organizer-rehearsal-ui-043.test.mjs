@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
-test('043: organizer opens immediately on fictional examples without entering a password',async()=>{
+test('043: organizer opens immediately on fictional examples without entering a password',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date('2026-10-25T12:00:00Z')});
  const html=readFileSync(new URL('../site/organisation.html',import.meta.url),'utf8');
  const dom=new JSDOM(html,{url:'https://transbora-ludo.netlify.app/organisation.html',pretendToBeVisual:true});
  const w=dom.window;

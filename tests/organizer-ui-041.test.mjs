@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 
-test('M2 organizer UI is private, displays month and personal notes with no html injection',async()=>{
+test('M2 organizer UI is private, displays month and personal notes with no html injection',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date('2026-10-25T12:00:00Z')});
  const html=readFileSync(new URL('../site/organisation.html',import.meta.url),'utf8');
  const dom=new JSDOM(html,{
    url:'https://transbora-ludo.netlify.app/organisation.html?connexion',pretendToBeVisual:true

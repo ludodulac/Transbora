@@ -48,7 +48,13 @@
    <div class="screen-heading"><span class="screen-icon">01</span><h1 id="step-one-heading" tabindex="-1">Événement</h1></div>
    <div class="wizard-fields">
     <label>Nom<input id="event-title" placeholder="Ex. Congrès" maxlength="90" autocomplete="off" required></label>
-    <label>Lieu<input id="event-destination" list="event-stations" placeholder="Ex. Paris" maxlength="120" autocomplete="off" required><small class="city-hint">Ville = toutes les gares et arrêts trouvés. Gare précise = sélection ciblée.</small><datalist id="event-stations"></datalist></label>
+    <div class="commune-field">
+     <label for="event-destination">Lieu</label>
+     <input id="event-destination" placeholder="Ex. Villeurbanne ou 69100" maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="event-communes" aria-describedby="event-place-status" required>
+     <ul id="event-communes" class="commune-options" role="listbox" aria-label="Villes françaises et gares" hidden></ul>
+     <small id="event-place-status" class="city-hint" role="status" aria-live="polite"></small>
+    </div>
+    <datalist id="event-stations"></datalist>
     <div class="date-group"><span class="field-group-label">Début de l’événement</span>
      <div class="date-time-row"><label>Date<input id="event-start-date" type="date" required></label><label>Heure<input id="event-start-time" type="time" value="14:00" required></label></div>
     </div>
@@ -61,12 +67,14 @@
          <label class="check-journey"><input id="include-outward" type="checkbox" checked> Aller</label>
          <label class="check-journey"><input id="include-return" type="checkbox" checked> Retour</label>
        </fieldset>
-       <label>Temps d’accès <select id="arrival-margin">
+       <div class="access-time-fields">
+        <label>Temps d’accès aller <select id="arrival-margin">
          <option value="30">30 min</option><option value="60" selected>1 heure</option><option value="90">1 h 30</option><option value="120">2 heures</option>
-       </select></label>
-       <label>Temps retour <select id="departure-margin">
+        </select></label>
+        <label>Temps d’accès retour <select id="departure-margin">
          <option value="30">30 min</option><option value="60" selected>1 heure</option><option value="90">1 h 30</option><option value="120">2 heures</option>
-       </select></label>
+        </select></label>
+       </div>
       </div>
     </details>
    </div>

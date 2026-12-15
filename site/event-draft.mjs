@@ -1,3 +1,4 @@
+import {normalizeCommune} from './commune-suggestions.mjs';
 /** Autosave only the working draft on THIS browser, never tokens or ticket data. */
 export const DRAFT_KEY='transbora_event_draft_v013';
 const TTL=7*86400000;
@@ -5,6 +6,10 @@ const ACCEPTED_FIELDS=['event-title','event-destination','event-start-date','eve
   'event-end-date','event-end-time','include-outward','include-return','arrival-margin',
   'departure-margin','ev-mode','ev-buffer','ev-count','ev-reduced-margin','ev-risky-interstation'];
 export const draftFields=ACCEPTED_FIELDS;
+function validSelection(value,fields){
+ const selection=normalizeCommune(value);
+ return selection?.name===String(fields['event-destination']||'').trim()?selection:null;
+}
 export function saveDraft(storage,draft,now=Date.now()){
   try{
     const fields=Object.fromEntries(ACCEPTED_FIELDS.map(id=>[id,draft.fields?.[id]??'']));
@@ -26,7 +31,7 @@ export function saveDraft(storage,draft,now=Date.now()){
     }));
     storage.setItem(DRAFT_KEY,JSON.stringify({
       version:1,savedAt:now,step:Math.max(1,Math.min(3,Number(draft.step)||1)),
-      fields,participants:people
+      fields,participants:people,destinationCommune:validSelection(draft.destinationCommune,fields)
     }));
     return true;
   }catch{return false;}
@@ -41,7 +46,7 @@ export function restoreDraft(storage,now=Date.now()){
     }
     return {fields:Object.fromEntries(ACCEPTED_FIELDS.map(id=>
       [id,data.fields[id]??''])),participants:data.participants.slice(0,100),
-      step:Math.max(1,Math.min(3,Number(data.step)||1))};
+      step:Math.max(1,Math.min(3,Number(data.step)||1)),destinationCommune:validSelection(data.destinationCommune,data.fields)};
   }catch{return null;}
 }
 export function eraseDraft(storage){

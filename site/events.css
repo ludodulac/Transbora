@@ -443,3 +443,17 @@ border-radius:9px;padding:9px 10px;font-size:.86rem;font-weight:750;color:#7b460
   border:1px solid #b3d7bf;background:#eaf7ed;color:#235f37;font-size:.84rem;font-weight:760}
 
 .history-created{font-size:.82rem;color:#617980;line-height:1.5;margin:0 0 14px}
+
+/* Same suggestions on desktop and touch screens; no native datalist popup. */
+.commune-field { display:grid; gap:.3rem; min-width:0; position:relative }
+.commune-options {
+ position:absolute; inset-inline:0; top:calc(100% - .2rem); z-index:12;
+ box-sizing:border-box; max-height:min(42vh, 18rem); overflow-y:auto; overscroll-behavior:contain;
+ margin:0; padding:.25rem; list-style:none; background:#fff; color:#17212b;
+ border:1px solid #aeb9c4; border-radius:.65rem; box-shadow:0 6px 20px #14233720;
+}
+.commune-options[hidden], #event-place-status:empty { display:none }
+.commune-options li { display:grid; gap:.13rem; min-height:44px; align-content:center; padding:.45rem .65rem; cursor:pointer; overflow-wrap:anywhere; border-radius:.3rem }
+.commune-options li:is(:hover,[aria-selected="true"]) { background:#e6effc }
+.commune-options small { color:#41506a; font-size:.82rem }
+.access-time-fields { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
