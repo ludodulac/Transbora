@@ -4,15 +4,16 @@
 <title>Participants — Transbora</title>
 <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./events.css">
 <script type="module" src="./participants-app.mjs"></script>
-<script type="module" src="./draft-navigation.mjs"></script>
+<link rel="stylesheet" href="./organizer-menu.css"><script type="module" src="./organizer-menu.mjs"></script>
 </head><body>
 <header class="event-header"><div class="container event-nav">
 <a class="brand" href="./index.html">🚆 Transbora</a>
-<a class="header-link" href="./events.html" data-draft-return>Événements</a>
+<details class="organizer-menu" data-organizer-menu hidden></details>
 </div></header>
 <main class="container event-main participant-directory">
  <section class="panel event-panel">
   <div class="screen-heading"><h1>Participants</h1></div>
+  <p><a class="header-link" href="./events.html" data-draft-return>Événements</a></p>
   <p class="muted" id="profile-scope">Tes fiches sont enregistrées dans ce navigateur, sans compte.</p>
   <button type="button" class="primary" id="new-profile" disabled aria-expanded="false" aria-controls="profile-form">＋ Nouveau participant</button>
   <form id="profile-form" class="wizard-manual profile-form" hidden>

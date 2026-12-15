@@ -8,14 +8,6 @@ const $=id=>document.getElementById(id), params=new URLSearchParams(location.has
 const eventId=params.get('event'),ownerKey=params.get('key');
 let report=null;
 const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
-const trackingMenu=$('tracking-menu');
-if(trackingMenu){
- document.addEventListener('click',event=>{if(trackingMenu.open&&!trackingMenu.contains(event.target))trackingMenu.open=false;});
- trackingMenu.addEventListener('keydown',event=>{
-  if(event.key!=='Escape'||!trackingMenu.open)return;
-  trackingMenu.open=false;trackingMenu.querySelector('summary').focus();
- });
-}
 function notice(message,bad=false){$('feedback').textContent=message;$('feedback').classList.toggle('error',bad);$('feedback').hidden=false;}
 async function refresh({confirmUpdate=false}={}){
   if(confirmUpdate){$('reload').disabled=true;notice('🔄 Actualisation en cours…');}
