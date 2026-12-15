@@ -56,8 +56,17 @@ export function choiceUrl(token){
 export function statusUrl(eventId,ownerKey){
   return new URL('./suivi.html#event='+encodeURIComponent(eventId)+'&key='+encodeURIComponent(ownerKey),location.href).href;
 }
+export function sharingModes(record){
+  return record.modes||(record.mode?[record.mode]:[]);
+}
+export function otherSharingMode(record){
+  const modes=sharingModes(record);
+  return ['group','individual'].find(mode=>!modes.includes(mode))||null;
+}
+export const addSharingLabel=mode=>mode==='group'?'Ajouter le lien collectif':'Ajouter les liens individuels';
+export function travelerLinkLabel(link,legacyMode){
+  return (link.mode||legacyMode)==='group'?'Lien collectif':link.label+' · lien individuel';
+}
 export function textLinks(links,mode){
-  return links.map(x=>mode==='group'?
-    'Organisateur : '+choiceUrl(x.token):
-    x.label+' : '+choiceUrl(x.token)).join('\n');
+  return links.map(x=>travelerLinkLabel(x,mode)+' : '+choiceUrl(x.token)).join('\n');
 }

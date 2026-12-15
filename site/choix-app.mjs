@@ -30,6 +30,8 @@ async function load(){
           'Aucun horaire disponible. Contactez l’organisateur.'));
       const state=node('p','traveler-status',person.answered?'✅ Choix déjà enregistrés — modifiables':'⏳ En attente de choix');
       card.append(state);
+      // A collective link grants access to the whole roster, but each card
+      // saves only the traveler it represents and never submits the others.
       // Each group member has an independent editor and confirmation receipt.
       // Closing Michel's form must never close Sophie's, or alter her choices.
       const editor=node('div','traveler-editor');

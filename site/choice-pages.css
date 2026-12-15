@@ -28,7 +28,7 @@ h1{font-size:clamp(1.85rem,5.8vw,2.6rem);line-height:1.13;margin:12px 0;letter-s
 @media(max-width:520px){.traveler{padding:18px 14px}.route-choice{padding:14px 12px}.top span{font-size:.75rem}}
 
 
-/* Only one share mode is active per organizer dossier. */
+/* Both sharing types can be active on the same organizer dossier. */
 .share-mode-label{font-size:.98rem;font-weight:820;color:#155d61;margin:2px 0 12px}
 .change-mode-action{background:#e4f4f3;color:#136870;padding:13px 16px;border:1px solid #accfcc;
  border-radius:11px;cursor:pointer;font-size:.96rem;font-weight:850;width:100%;min-height:50px}
@@ -92,3 +92,14 @@ h1{font-size:clamp(1.85rem,5.8vw,2.6rem);line-height:1.13;margin:12px 0;letter-s
 .traveler-saved .link-button{margin-top:8px;min-height:42px}
 .save-inline-feedback{color:#a13d2f;font-size:.88rem;font-weight:750;line-height:1.5}
 .save-inline-feedback:empty{display:none}
+
+.tracking-menu{position:relative}
+.tracking-menu summary{list-style:none;padding:11px 15px;min-height:44px;display:flex;align-items:center;
+ color:#f6fbfb;background:#244c5b;border:1px solid #6c929d;border-radius:10px;font-weight:800;cursor:pointer}
+.tracking-menu summary::-webkit-details-marker{display:none}
+.tracking-menu nav{position:absolute;z-index:5;right:0;top:calc(100% + 8px);width:min(235px,calc(100vw - 30px));
+ padding:7px;background:#fff;border:1px solid #d5e7ea;border-radius:12px;box-shadow:0 12px 30px #102f4260}
+.tracking-menu nav a{display:flex;align-items:center;min-height:44px;padding:8px 11px;text-decoration:none;
+ color:#164958;font-weight:730;border-radius:7px}
+.tracking-menu nav a[hidden]{display:none}
+.tracking-menu nav a:hover,.tracking-menu nav a:focus-visible{background:#e8f6f5}

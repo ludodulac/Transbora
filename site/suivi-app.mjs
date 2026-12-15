@@ -1,6 +1,6 @@
 import {choiceDirections,isExtraTripId} from './event-extra-trips.mjs';
 import {inPersonalSpace,scopedStorage,removePersonalEvent} from './personal-space.mjs';
-import {api,choiceUrl,textLinks} from './native-choices.mjs';
+import {api,choiceUrl,textLinks,sharingModes,otherSharingMode,addSharingLabel,travelerLinkLabel} from './native-choices.mjs';
 import {registerHistory,forgetHistory} from './event-history.mjs';
 import {appendReadableRoute} from './route-label.mjs';
 import {stationPair} from './traveler-stations.mjs';
@@ -8,6 +8,14 @@ const $=id=>document.getElementById(id), params=new URLSearchParams(location.has
 const eventId=params.get('event'),ownerKey=params.get('key');
 let report=null;
 const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
+const trackingMenu=$('tracking-menu');
+if(trackingMenu){
+ document.addEventListener('click',event=>{if(trackingMenu.open&&!trackingMenu.contains(event.target))trackingMenu.open=false;});
+ trackingMenu.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!trackingMenu.open)return;
+  trackingMenu.open=false;trackingMenu.querySelector('summary').focus();
+ });
+}
 function notice(message,bad=false){$('feedback').textContent=message;$('feedback').classList.toggle('error',bad);$('feedback').hidden=false;}
 async function refresh({confirmUpdate=false}={}){
   if(confirmUpdate){$('reload').disabled=true;notice('🔄 Actualisation en cours…');}
@@ -84,14 +92,16 @@ async function refresh({confirmUpdate=false}={}){
       }
       summary.append(row);
     }
-    $('current-share-mode').textContent=report.mode==='group'?
-      'Mode actuel : un lien collectif':'Mode actuel : un lien par voyageur';
-    $('change-mode').textContent=report.mode==='group'?
-      '↔ Remplacer par des liens individuels':'↔ Remplacer par un lien de groupe';
+    const next=otherSharingMode(report),modes=sharingModes(report);
+    $('current-share-mode').textContent=modes.length===2?'Lien collectif et liens individuels actifs':
+      (modes[0]==='group'?'Lien collectif actif':'Liens individuels actifs');
+    $('change-mode').hidden=!next;
+    if(next)$('change-mode').textContent=addSharingLabel(next);
     const linkList=$('links');linkList.replaceChildren();
     for(const link of report.links){
       const line=node('div','share-line');
-      line.append(node('strong',null,link.label));
+      line.dataset.linkMode=link.mode||report.mode;
+      line.append(node('strong',null,travelerLinkLabel(link,report.mode)));
       const actions=node('div','share-actions');
       const href=choiceUrl(link.token);
       const open=node('a',null,'Ouvrir ↗');open.href=href;open.target='_blank';open.rel='noopener noreferrer';
@@ -112,14 +122,14 @@ async function refresh({confirmUpdate=false}={}){
 $('reload').addEventListener('click',()=>refresh({confirmUpdate:true}));
 $('change-mode').addEventListener('click',async()=>{
   if(!report)return;
-  const mode=report.mode==='group'?'individual':'group';
-  if(!confirm('Changer de type de lien ? Les anciens liens cesseront de fonctionner. Les réponses déjà reçues seront conservées.'))return;
+  const mode=otherSharingMode(report);
+  if(!mode)return;
   const button=$('change-mode');
   button.disabled=true;
   try{
-    await api('switch_mode',{eventId,ownerKey,mode});
+    await api('enable_mode',{eventId,ownerKey,mode});
     await refresh();
-    notice('Liens remplacés. Le même dossier et les réponses reçues sont conservés. Envoyez les nouveaux liens.');
+    notice('Liens ajoutés. Les liens déjà envoyés et les réponses restent valables.');
   }catch(error){notice(error.message,true);}
   finally{button.disabled=false;}
 });

@@ -2,7 +2,20 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Réponses — Transbora</title><link rel="stylesheet" href="./choice-pages.css">
 <script type="module" src="./suivi-app.mjs"></script></head><body>
-<header class="top"><div class="shell"><a href="./index.html" class="logo">🚆 Transbora</a><span>Suivi des réservations</span></div></header>
+<header class="top"><div class="shell">
+ <a href="./index.html" class="logo">🚆 Transbora</a>
+ <details id="tracking-menu" class="tracking-menu">
+  <summary>☰ Menu</summary>
+  <nav aria-label="Navigation principale">
+   <a href="./index.html">Accueil</a>
+   <a href="./events.html?resume=1" data-draft-resume hidden>Reprendre le brouillon</a>
+   <a href="./events.html?new=1">Nouvel événement</a>
+   <a href="./mes-evenements.html">Mes événements</a>
+   <a href="./participants.html">Participants</a>
+   <a href="./recherche.html">Recherche rapide</a>
+  </nav>
+ </details>
+</div></header>
 <main class="shell"><div class="lead"><span class="tag">ESPACE ORGANISATEUR</span><h1 id="heading">Réponses reçues</h1><p id="description"></p></div>
 <div id="feedback" class="alert" role="status">Chargement…</div>
 <div class="action-row" id="toolbar" hidden>
@@ -12,7 +25,7 @@
 <h2>Liens à envoyer</h2>
 <p id="current-share-mode" class="share-mode-label"></p>
 <div id="links" class="links"></div>
-<button id="change-mode" class="change-mode-action" type="button">↔ Changer le type de lien</button>
-<p class="footnote share-mode-explain">Changer de type désactive les anciens liens, mais conserve les choix déjà reçus et le même dossier.</p>
+<button id="change-mode" class="change-mode-action" type="button">Ajouter un autre type de lien</button>
+<p class="footnote share-mode-explain">Les deux types de lien partagent les mêmes réponses. Le lien collectif donne accès aux réponses de tout le groupe.</p>
 <div class="action-row"><button id="remove" type="button" class="danger">Supprimer ce dossier</button></div></section>
 <p class="footnote">Cette page est privée : ne partagez pas son adresse. Les réservations doivent être effectuées auprès des transporteurs.</p></main></body></html>

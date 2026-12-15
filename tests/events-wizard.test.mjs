@@ -49,12 +49,12 @@ test('four screen wizard, concise form, progress, search and separate replies',a
     const path=String(url);
     if(path==='/api/transbora'){
       const input=JSON.parse(opts.body||'{}');apiCalls.push(input);
-      const links=input.action==='switch_mode'?
-        [{token:'replacement-group-token-1234567890',label:'Groupe',personId:'all'}]:
-        [{token:'link-from-server-token-123456789',label:'Sophie Martin',personId:'P-001'}];
+      const personal={token:'link-from-server-token-123456789',label:'Sophie Martin',personId:'P-001',mode:'individual'};
+      const adding=input.action==='enable_mode';
+      const links=adding?[personal,{token:'collective-group-token-1234567890',label:'Groupe',personId:'all',mode:'group'}]:[personal];
       return {ok:true,status:input.action==='create'?201:200,json:async()=>({
         eventId:'event-from-server-abcd1234567890123456',
-        ownerKey:'owner-private-key-abc1234567890123456',links
+        ownerKey:'owner-private-key-abc1234567890123456',links,modes:adding?['individual','group']:['individual']
       })};
     }
     let data;
@@ -182,23 +182,22 @@ test('four screen wizard, concise form, progress, search and separate replies',a
   assert.equal($('wizard-next').hidden,true);
   assert.equal($('wizard-back').hidden,false);
 
-  // Mistaken personal choice can be changed without recreating the event or search.
+  // The other type can be added without invalidating the links already visible.
+  assert.equal($('switch-sharing-mode').textContent,'Ajouter le lien collectif');
+  const originalURL=$('native-share-links').querySelector('a').href;
   click(window.document,'switch-sharing-mode');
-  assert.equal($('share-mode-options').hidden,false);
-  assert.equal($('native-ready').hidden,true);
-  click(window.document,'cancel-mode-switch');
-  assert.equal($('native-ready').hidden,false,'Cancel restores previous links');
-  click(window.document,'switch-sharing-mode');
-  click(window.document,'prepare-native-group');
+  assert.equal($('native-ready').hidden,false);
   await new Promise(resolve=>setTimeout(resolve,65));
   assert.equal(apiCalls.length,2);
-  assert.equal(apiCalls[1].action,'switch_mode');
+  assert.equal(apiCalls[1].action,'enable_mode');
   assert.equal(apiCalls[1].mode,'group');
-  assert.equal(apiCalls[1].eventId,apiCalls[0].eventId||'event-from-server-abcd1234567890123456');
+  assert.equal(apiCalls[1].eventId,'event-from-server-abcd1234567890123456');
   assert.equal($('native-ready').hidden,false);
   assert.equal($('share-mode-options').hidden,true);
-  assert.match($('native-share-links').textContent,/Groupe/);
-  assert.equal($('native-share-links').querySelectorAll('a[href*="choix.html"]').length,1);
+  assert.equal($('switch-sharing-mode').hidden,true);
+  assert.match($('native-share-links').textContent,/Lien collectif/);
+  assert.equal($('native-share-links').querySelectorAll('a[href*="choix.html"]').length,2);
+  assert.equal($('native-share-links').querySelector('[data-link-mode="individual"] a').href,originalURL);
   assert.equal(JSON.parse(window.localStorage.getItem('transbora_owner_dossiers_v021')).length,1);
 
   // Menu links to history and new events rather than opening a dead replies panel.

@@ -154,7 +154,7 @@ test('only the organizer can confirm purchased tickets, not travelers, and expor
   const final=(await f.call('status',{eventId:c.eventId,ownerKey:c.ownerKey})).data;
   assert.equal(final.people[0].booking.A.optionId,'aller-2');
 });
-test('booked markers persist through group/personal link switches and are removed with dossier',async()=>{
+test('booked markers persist when adding a collective link and are removed with the dossier',async()=>{
   const f=fixture();
   const c=(await f.call('create',{event:f.event,people:f.people,mode:'individual'},'very-private-secret-123')).data;
   await f.call('submit',{token:c.links[0].token,answers:[

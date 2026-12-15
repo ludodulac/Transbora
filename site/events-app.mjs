@@ -12,7 +12,7 @@ import {parisTime,parisDate} from './time-zones.mjs';
 import {durationText} from './engine.mjs';
 import {riskDetails} from './risk-details.mjs';
 import {serviceSummary,sameClockOptions} from './journey-display.mjs';
-import {api,buildChoicePeople,choiceUrl,statusUrl,textLinks} from './native-choices.mjs';
+import {api,buildChoicePeople,choiceUrl,statusUrl,textLinks,sharingModes,otherSharingMode,addSharingLabel,travelerLinkLabel} from './native-choices.mjs';
 import {draftFields,draftTravellerFields,hasDraftWork,saveDraft,restoreDraft,eraseDraft} from './event-draft.mjs';
 import {registerHistory,parseOwnerLink} from './event-history.mjs';
 import {fetchOfficialJourneys,mergeOfficialJourneys,fetchOfficialExtraTrip,mergeOfficialExtraTrips} from './sncf-compare.mjs';
@@ -123,7 +123,6 @@ function invalidate(){
   plans=new Map();choices={};hasSearched=false;published=null;
   $('native-ready').hidden=true;
   $('share-mode-options').hidden=false;
-  $('cancel-mode-switch').hidden=true;
   $('journey-recap').replaceChildren();
   $('individual-files').replaceChildren(node('p','muted','Lancez la recherche.'));
   msg($('reply-status'),'');
@@ -825,8 +824,10 @@ async function copyLink(value){
 }
 async function renderPublished(record,mode){
   published={...record,mode};
+  const next=otherSharingMode(published);
+  $('switch-sharing-mode').hidden=!next;
+  if(next)$('switch-sharing-mode').textContent=addSharingLabel(next);
   $('share-mode-options').hidden=true;
-  $('cancel-mode-switch').hidden=true;
   const dashboard=statusUrl(record.eventId,record.ownerKey);
   $('native-status-link').href=dashboard;
   if(inPersonalSpace())$('native-status-link').removeAttribute('target');
@@ -841,7 +842,8 @@ async function renderPublished(record,mode){
   const host=$('native-share-links');host.replaceChildren();
   for(const link of record.links){
     const row=node('div','file-row');
-    row.append(node('strong',null,link.label));
+    row.dataset.linkMode=link.mode||mode;
+    row.append(node('strong',null,travelerLinkLabel(link,mode)));
     const actions=node('div','file-actions');
     const url=choiceUrl(link.token);
     const visit=node('a','mini-button','Ouvrir ↗');
@@ -857,24 +859,19 @@ async function renderPublished(record,mode){
     catch(error){historyStatus=' Synchronisation incomplète. Conserve le lien privé de suivi pour retrouver ce dossier.';}
   }
   $('native-ready').hidden=false;
-  shareStatus(record.links.length+' lien(s) créés.'+historyStatus);
+  shareStatus(record.links.length+' lien(s) actifs.'+historyStatus);
 }
 async function createNativeLinks(mode){
+  if(isBusy)return;
   try{
     if(!hasSearched)throw new Error('Recherchez d’abord les trajets.');
-    if(published?.mode===mode){
-      $('share-mode-options').hidden=true;
-      $('cancel-mode-switch').hidden=true;
-      $('native-ready').hidden=false;
-      shareStatus('Les liens actuels sont conservés.');
+    if(published&&sharingModes(published).includes(mode)){
+      shareStatus('Ces liens sont déjà actifs.');
       return;
     }
-    if(published && published.mode!==mode){
-      if(!confirm('Changer le type de lien ? Les liens précédents ne fonctionneront plus. Les réponses déjà reçues seront conservées et le dossier restera le même.'))return;
-      busy(true);shareStatus('Remplacement des liens…');
-      const result=await api('switch_mode',{
-        eventId:published.eventId,ownerKey:published.ownerKey,mode
-      });
+    if(published){
+      busy(true);shareStatus('Ajout des liens…');
+      const result=await api('enable_mode',{eventId:published.eventId,ownerKey:published.ownerKey,mode});
       await renderPublished(result,mode);
     }else{
       const event=readEvent();
@@ -898,17 +895,8 @@ $('copy-private-followup').addEventListener('click',()=>{
 $('prepare-native-group').addEventListener('click',()=>createNativeLinks('group'));
 $('prepare-native-individual').addEventListener('click',()=>createNativeLinks('individual'));
 $('switch-sharing-mode').addEventListener('click',()=>{
-  $('share-mode-options').hidden=false;
-  $('cancel-mode-switch').hidden=false;
-  $('native-ready').hidden=true;
-  shareStatus('Choisissez le nouveau type de lien. Vos trajets ne seront pas recalculés.');
-  $('share-mode-options').scrollIntoView({behavior:'smooth',block:'start'});
-});
-$('cancel-mode-switch').addEventListener('click',()=>{
-  $('share-mode-options').hidden=true;
-  $('cancel-mode-switch').hidden=true;
-  $('native-ready').hidden=false;
-  shareStatus('Liens actuels conservés.');
+  const mode=published&&otherSharingMode(published);
+  if(mode)void createNativeLinks(mode);
 });
 $('native-copy-all').addEventListener('click',async()=>{
   if(!published)return;

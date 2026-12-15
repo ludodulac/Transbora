@@ -96,12 +96,23 @@ async function issueLinks(store,eventId,mode,people,expiresAt){
     const item={token:linkToken,eventId,scope:mode,
       personIds:batch.people.map(p=>p.id),expiresAt};
     await store.setJSON(prefix('t',linkToken),item,{onlyIfNew:true});
-    results.push({token:linkToken,personId:batch.key,
+    results.push({token:linkToken,personId:batch.key,mode,
       label:batch.key==='all'?'Groupe':
         batch.people.map(p=>p.first+' '+p.last).join('')});
   }
   return results;
 }
+
+const otherMode=mode=>mode==='group'?'individual':'group';
+const sharingKey=id=>prefix('sharing',id);
+async function activeSharing(events,record){
+  const first=record.shareLinks.map(link=>({...link,mode:record.mode}));
+  const second=await events.get(sharingKey(record.id),{type:'json'});
+  if(second?.mode!==otherMode(record.mode)||!Array.isArray(second?.links))
+    return {modes:[record.mode],links:first};
+  return {modes:[record.mode,second.mode],links:[...first,...second.links]};
+}
+
 
 export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),openDemo=()=>false}){
   return async function handle(req){
@@ -141,7 +152,7 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
         const urlTokens=await issueLinks(links,eventId,mode,people,expiresAt);
         await events.setJSON(prefix('e',eventId),{id:eventId,ownerDigest:digest(ownerKey),
           event,people,mode,shareLinks:urlTokens,expiresAt,createdAt:clock()}, {onlyIfNew:true});
-        return json({eventId,ownerKey,expiresAt,links:urlTokens},201);
+        return json({eventId,ownerKey,expiresAt,mode,modes:[mode],links:urlTokens},201);
       }
       if(op==='view'||op==='submit'){
         const shareToken=safe(body.token,80);
@@ -152,9 +163,10 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
         if(lookup.expiresAt<clock())return failure('Lien expiré.',410);
         const record=await events.get(prefix('e',lookup.eventId),{type:'json'});
         if(!record||record.expiresAt<clock())return failure('Événement indisponible.',410);
-        // Old links are revoked immediately when the owner changes mode,
-        // even if a Blob deletion is delayed or fails.
-        if(!record.shareLinks.some(link=>link.token===shareToken))
+        const validLink=lookup.scope===record.mode
+          ?record.shareLinks.some(link=>link.token===shareToken)
+          :(await activeSharing(events,record)).links.some(link=>link.token===shareToken&&link.mode===lookup.scope);
+        if(!validLink)
           return failure('Ce lien a été remplacé. Demandez le nouveau lien à votre organisateur.',410);
         const authorized=record.people.filter(p=>lookup.personIds.includes(p.id));
         if(op==='view'){
@@ -166,7 +178,7 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
               choiceDirections(p).flatMap(([dir])=>[[dir,answer[dir]??null],[dir+'2',answer[dir+'2']??null]])
             ):null};
           }));
-          return json({event:record.event,mode:record.mode,people,expiresAt:record.expiresAt});
+          return json({event:record.event,mode:lookup.scope,people,expiresAt:record.expiresAt});
         }
         // A group member can confirm JUST their own choices without waiting
         // for all other travelers. Keep the original bulk format compatible.
@@ -201,7 +213,7 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
         }
         return json({saved:true,count:chosen.size});
       }
-      if(op==='status'||op==='remove'||op==='switch_mode'||op==='set_booking'){
+      if(op==='status'||op==='remove'||op==='switch_mode'||op==='enable_mode'||op==='set_booking'){
         const eventId=safe(body.eventId,80),ownerKey=safe(body.ownerKey,80);
         if(!eventId||!ownerKey)return failure('Lien organisateur incomplet.',401);
         const record=await events.get(prefix('e',eventId),{type:'json'});
@@ -234,25 +246,32 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
           else await bookings.delete(key);
           return json({saved:true,booking:state});
         }
-        if(op==='switch_mode'){
+        // Treat the previous client action as an alias so a stale tab also
+        // cannot revoke links that have already been sent to travelers.
+        if(op==='enable_mode'||op==='switch_mode'){
           const mode=body.mode;
           if(!['group','individual'].includes(mode))return failure('Type de partage invalide.');
-          if(mode===record.mode)
-            return json({eventId,ownerKey,mode,links:record.shareLinks,unchanged:true});
-          // Keep the same event, travelers, itinerary proposals and answers.
-          // Commit the new active token set before revoking previous links.
+          if(record.expiresAt<clock())return failure('Événement indisponible.',410);
+          const sharing=await activeSharing(events,record);
+          if(sharing.modes.includes(mode))
+            return json({eventId,ownerKey,mode,expiresAt:record.expiresAt,...sharing,unchanged:true});
           const next=await issueLinks(links,eventId,mode,record.people,record.expiresAt);
-          await events.setJSON(prefix('e',eventId),
-            {...record,mode,shareLinks:next});
-          for(const previous of record.shareLinks){
-            try{await links.delete(prefix('t',previous.token));}
-            catch{ /* Membership verification already rejects this token. */ }
+          // First bundle wins if two organizer tabs both request the other
+          // type at once. Do not write over the original event record.
+          const lock=await events.setJSON(sharingKey(eventId),{mode,links:next},{onlyIfNew:true});
+          if(lock.modified===false){
+            await Promise.allSettled(next.map(link=>links.delete(prefix('t',link.token))));
+            return json({eventId,ownerKey,mode,expiresAt:record.expiresAt,
+              ...await activeSharing(events,record),unchanged:true});
           }
-          return json({eventId,ownerKey,mode,links:next,changed:true});
+          return json({eventId,ownerKey,mode,expiresAt:record.expiresAt,
+            modes:[...sharing.modes,mode],links:[...sharing.links,...next],changed:true});
         }
+        const sharing=await activeSharing(events,record);
         if(op==='remove'){
           await events.delete(prefix('e',eventId));
-          for(const l of record.shareLinks)await links.delete(prefix('t',l.token));
+          await events.delete(sharingKey(eventId));
+          for(const l of sharing.links)await links.delete(prefix('t',l.token));
           for(const p of record.people){
             await replies.delete(prefix('r',eventId+'/'+p.id));
             await bookings.delete(prefix('b',eventId+'/'+p.id));
@@ -264,7 +283,7 @@ export function createChoiceHandler({getStore,masterKey,clock=()=>Date.now(),ope
         const bookingRows=await Promise.all(record.people.map(p=>
           bookings.get(prefix('b',eventId+'/'+p.id),{type:'json'})));
         return json({event:record.event,mode:record.mode,expiresAt:record.expiresAt,
-          links:record.shareLinks,people:record.people.map((p,i)=>({
+          ...sharing,people:record.people.map((p,i)=>({
             ...p,answer:answerRows[i]||null,
             booking:bookingRows[i]||{A:null,R:null}
           }))});
