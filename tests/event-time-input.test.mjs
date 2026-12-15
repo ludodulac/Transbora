@@ -10,7 +10,7 @@ test('desktop time accepts exact minutes, optional leading zero and French hour 
     assert.equal(parseEventTime(text),'');
 });
 
-test('desktop clock exposes every hour and minute, commits once, and cancels without a change',()=>{
+test('desktop dials emphasize quarters, retain exact minutes and commit only on confirmation',()=>{
   const {window}=new JSDOM('<label>Heure<input id="time" type="time" value="10:27"></label>');
   const {document}=window;
   // JSDOM does not implement modal interaction; Chromium covers it end-to-end.
@@ -24,18 +24,27 @@ test('desktop clock exposes every hour and minute, commits once, and cancels wit
   trigger.click();
   const clock=document.querySelector('dialog');
   assert.equal(clock.open,true);
-  const [hours,minutes]=clock.querySelectorAll('fieldset');
+  const [hours,minutes,exact]=clock.querySelectorAll('fieldset');
+  const more=exact.closest('details');
   assert.equal(hours.querySelectorAll('button').length,24);
-  assert.equal(minutes.querySelectorAll('button').length,60);
-  assert.equal(minutes.querySelector('[aria-pressed=true]').textContent,'27');
+  assert.equal(minutes.querySelectorAll('button').length,12);
+  assert.deepEqual([...minutes.querySelectorAll('.event-clock-quarter')].map(button=>button.textContent),['00','15','30','45']);
+  assert.equal(exact.querySelectorAll('button').length,60);
+  assert.equal(exact.querySelector('[aria-pressed=true]').textContent,'27');
+  assert.equal(more.open,false);
+  minutes.querySelectorAll('button')[3].click();
+  assert.equal(clock.querySelector('output').value,'10:15');
+  assert.equal(exact.querySelector('[aria-pressed=true]').textContent,'15');
   hours.querySelectorAll('button')[23].click();
-  minutes.querySelectorAll('button')[59].click();
+  more.open=true;
+  exact.querySelectorAll('button')[59].click();
   assert.equal(field.value,'10:27');
   assert.equal(clock.querySelector('output').value,'23:59');
   clock.querySelector('.primary').click();
   assert.equal(field.value,'23:59');
   assert.deepEqual(changes,['23:59']);
   trigger.click();
+  assert.equal(more.open,false);
   hours.querySelectorAll('button')[0].click();
   clock.querySelector('.secondary').click();
   assert.equal(field.value,'23:59');

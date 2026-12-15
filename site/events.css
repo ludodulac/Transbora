@@ -479,8 +479,19 @@ border-radius:9px;padding:9px 10px;font-size:.86rem;font-weight:750;color:#7b460
 .event-clock fieldset{margin:15px 0;padding:0;border:0;min-width:0}
 .event-clock legend{font-weight:780;font-size:.87rem;padding:0 0 6px}
 .event-clock-grid{display:grid;grid-template-columns:repeat(var(--clock-columns),minmax(0,1fr));gap:4px}
-.event-clock-grid button{padding:0;min-height:31px;border:1px solid #d4e4e6;background:#f4f9fa;color:#234e5c;border-radius:6px;font-size:.83rem;font-variant-numeric:tabular-nums}
-.event-clock-grid button:hover{background:#d9ebed}
-.event-clock-grid button[aria-pressed=true]{background:#087a80;border-color:#087a80;color:white}
+.event-clock-grid button{min-height:31px;border-radius:6px}
 .event-clock button:focus-visible,.event-time-trigger:focus-visible{outline:2px solid #0a6b75;outline-offset:1px}
 .event-clock footer{justify-content:flex-end;font-size:.9rem}
+.event-clock-dials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.event-clock-dials fieldset{margin-bottom:8px}
+.event-clock-dial{position:relative;aspect-ratio:1;max-width:230px;margin:auto;border:1px solid #d4e4e6;border-radius:50%;background:radial-gradient(circle,#78a6aa 3px,transparent 4px),#f4f9fa}
+.event-clock-dial button,.event-clock-grid button{padding:0;border:1px solid #d4e4e6;background:white;color:#234e5c;font-size:.83rem;font-variant-numeric:tabular-nums}
+.event-clock-dial button{position:absolute;left:var(--clock-x);top:var(--clock-y);transform:translate(-50%,-50%);width:13%;aspect-ratio:1;border-radius:50%}
+.event-clock-dial button:hover,.event-clock-grid button:hover{background:#d9ebed}
+.event-clock button.event-clock-quarter{border:2px solid #4d858b;color:#12444a;font-weight:800}
+.event-clock-dial button[aria-pressed=true],.event-clock-grid button[aria-pressed=true]{background:#087a80;border-color:#087a80;color:white}
+.event-clock details{margin:4px 0 15px}
+.event-clock summary{cursor:pointer;color:#08666d;font-weight:720;font-size:.86rem}
+@media(max-width:470px){
+  .event-clock-dials{grid-template-columns:1fr}
+}
