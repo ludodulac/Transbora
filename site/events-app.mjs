@@ -30,7 +30,7 @@ let manifest=null,participants=[],plans=new Map(),choices={},prepared=null,offic
 let isBusy=false,hasSearched=false,nextId=1,activeStep=1,currentView='wizard';
 let published=null;
 let searchWorker=null,cancelActiveSearch=null,stopRequested=false;
-let draftSaving=null,restoredDraft=false,pendingDraft=null,draftDefaults={};
+let draftSaving=null,restoredDraft=false,pendingDraft=null,draftDefaults=null,lastDraftSnapshot='';
 let stationNames=[];
 const placeInput=$('event-destination');
 const eventPlace=attachCommuneInput({input:placeInput,list:$('event-communes'),status:$('event-place-status'),
@@ -136,26 +136,33 @@ function currentDraftFields(){
 }
 function storeDraft(){
   clearTimeout(draftSaving);draftSaving=null;
-  if(pendingDraft||!globalThis.localStorage)return;
+  if(pendingDraft||!draftDefaults)return;
   const draft={fields:currentDraftFields(),participants,step:activeStep,destinationCommune:eventPlace.selection};
-  if(hasDraftWork(draft,draftDefaults))saveDraft(draftStorage,draft);
+  const snapshot=JSON.stringify(draft);
+  // A page merely visited/restored by the browser must not overwrite edits
+  // made later in another tab. Save only real changes to this editor session.
+  if(snapshot!==lastDraftSnapshot&&hasDraftWork(draft,draftDefaults)&&saveDraft(draftStorage,draft))
+    lastDraftSnapshot=snapshot;
 }
 function scheduleDraft(){
   if(pendingDraft)return;
   clearTimeout(draftSaving);
   draftSaving=setTimeout(storeDraft,150);
 }
-function flushPendingDraft(){
-  if(draftSaving!==null)storeDraft();
-}
 function discardCurrentDraft(){
   if(!eraseDraft(draftStorage))return false;
-  clearTimeout(draftSaving);draftSaving=null;pendingDraft=null;
+  clearTimeout(draftSaving);draftSaving=null;pendingDraft=null;lastDraftSnapshot='';
   return true;
 }
-window.addEventListener('pagehide',flushPendingDraft);
+window.addEventListener('pagehide',storeDraft);
+// Save before the browser follows a navigation, even if a field was still
+// focused or Safari suspended the timer when opening another screen.
+document.addEventListener('click',event=>{
+  const link=event.target?.closest?.('a[href]');
+  if(link&&link.origin===location.origin)storeDraft();
+},true);
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden')flushPendingDraft();
+  if(document.visibilityState==='hidden')storeDraft();
 });
 function loadSavedDraft(data){
   for(const id of draftFields){
@@ -171,6 +178,8 @@ function loadSavedDraft(data){
   renderPeople();
   restoredDraft=true;
   showStep(data.step,{save:false});
+  lastDraftSnapshot=JSON.stringify({fields:currentDraftFields(),participants,step:activeStep,
+    destinationCommune:eventPlace.selection});
 }
 function labelPerson(p){
   return displayName(p)+' · '+p.departure;
@@ -360,10 +369,16 @@ async function init(){
     $(id).addEventListener('change',()=>{invalidate();scheduleDraft();});
     $(id).addEventListener('input',scheduleDraft);
   }
-  for(const id of draftTravellerFields)$(id).addEventListener('input',scheduleDraft);
+  for(const id of draftTravellerFields){
+    $(id).addEventListener('input',scheduleDraft);
+    $(id).addEventListener('change',scheduleDraft);
+  }
   draftDefaults=currentDraftFields();
   const saved=restoreDraft(draftStorage);
-  if(hasDraftWork(saved,draftDefaults)){
+  if(hasDraftWork(saved,draftDefaults)&&new URLSearchParams(location.search).get('resume')==='1'){
+    loadSavedDraft(saved);updateTravelOptions();updateRiskMode();
+    status(saved.step===3?'Brouillon repris. Vous pouvez relancer la recherche des trajets.':'Brouillon repris.');
+  }else if(hasDraftWork(saved,draftDefaults)){
     pendingDraft=saved;
     const dialog=$('resume-event-draft');
     const title=saved.fields['event-title']?.trim()||'Événement sans nom';
@@ -454,7 +469,6 @@ function addEventTraveler(person){
 const participantRegister=attachParticipantRegister({
   root:$('participant-register'),form:travelerForm,onAdd:addEventTraveler
 });
-$('register-link').addEventListener('click',flushPendingDraft);
 travelerForm.addEventListener('submit',async event=>{
   event.preventDefault();
   if(participants.length>=MAX_PARTICIPANTS){

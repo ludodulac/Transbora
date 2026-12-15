@@ -8,7 +8,12 @@ const ACCEPTED_FIELDS=['event-title','event-destination','event-start-date','eve
   'event-end-date','event-end-time','include-outward','include-return','arrival-margin',
   'departure-margin','ev-mode','ev-buffer','ev-count','ev-reduced-margin','ev-risky-interstation',...draftTravellerFields];
 export const draftFields=ACCEPTED_FIELDS;
-export function hasDraftWork(draft,defaults){
+const UNTOUCHED={
+ 'event-start-time':'14:00','event-end-time':'14:00',
+ 'include-outward':true,'include-return':true,'arrival-margin':'60','departure-margin':'60',
+ 'ev-mode':'all','ev-buffer':'very_cautious','ev-count':'3','ev-reduced-margin':false,'ev-risky-interstation':false
+};
+export function hasDraftWork(draft,defaults=UNTOUCHED){
  if(draft?.participants?.length)return true;
  return ACCEPTED_FIELDS.some(id=>{
   const value=draft?.fields?.[id];
@@ -47,13 +52,13 @@ export function saveDraft(storage,draft,now=Date.now()){
     return true;
   }catch{return false;}
 }
-export function restoreDraft(storage,now=Date.now()){
+export function restoreDraft(storage,now=Date.now(),{removeInvalid=true}={}){
   try{
     const data=JSON.parse(storage.getItem(DRAFT_KEY)||'null');
     if(!data||data.version!==1||!Number.isFinite(data.savedAt)||
       data.savedAt>now+60000||now-data.savedAt>TTL||
       !Array.isArray(data.participants)||!data.fields){
-      storage.removeItem(DRAFT_KEY);return null;
+      if(removeInvalid)storage.removeItem(DRAFT_KEY);return null;
     }
     return {fields:Object.fromEntries(ACCEPTED_FIELDS.map(id=>
       [id,data.fields[id]??''])),participants:data.participants.slice(0,100).map(p=>p?.extraTrips?{...p,extraTrips:savedExtraTrips(p.extraTrips)}:p),

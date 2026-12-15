@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./events.css">
 <script type="module" src="./mes-evenements.mjs"></script>
+<script type="module" src="./draft-navigation.mjs"></script>
 </head>
 <body>
 <header class="event-header"><div class="container event-nav">
@@ -16,6 +17,7 @@
 <main class="container event-main history-main">
  <section class="panel event-panel">
   <div class="screen-heading"><h1>Mes événements</h1></div>
+  <p data-draft-slot><a href="./events.html?resume=1" data-draft-resume hidden>✏️ Reprendre le brouillon</a></p>
   <p><a href="./participants.html">👥 Participants</a></p>
   <p id="history-feedback" class="inline-feedback" role="status"></p>
   <div id="history-list" class="history-list" aria-live="polite"></div>

@@ -28,3 +28,6 @@
 .home-personal{margin-top:24px;padding:14px}
 .home-personal p{margin:0 0 10px}
 .home-personal #personal-close{margin-top:8px}
+
+/* A shortcut appears only for a draft in this browser and workspace. */
+[data-draft-resume][hidden], [data-draft-slot]:has([data-draft-resume][hidden]){display:none}

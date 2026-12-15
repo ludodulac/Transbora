@@ -16,7 +16,7 @@ async function refresh(){
 }
 create.onclick=async()=>{
  create.disabled=true;status.textContent='Création de ton adresse…';
- try{const link=await startPersonalSpace();history.replaceState({},'',link);await refresh();}
+ try{const link=await startPersonalSpace();history.replaceState({},'',link);window.dispatchEvent(new Event('transbora:space-change'));await refresh();}
  catch(error){status.textContent=error.message;create.disabled=false;}
 };
 $('personal-copy').onclick=async()=>{

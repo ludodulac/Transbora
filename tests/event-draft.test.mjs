@@ -48,3 +48,12 @@ test('opening a blank event is not a draft, but any actual edit or pending trave
  assert.equal(hasDraftWork({fields:{'add-first':'Sophie'}},defaults),true);
  assert.equal(hasDraftWork({participants:[{first:'Sophie'}]},defaults),true);
 });
+test('navigation observes an expired draft without modifying storage',()=>{
+ const store=storage();
+ saveDraft(store,{fields:{'event-title':'Old draft'},participants:[],step:1},0);
+ const draft=store.getItem(DRAFT_KEY);
+ assert.equal(restoreDraft(store,7*86400000+1,{removeInvalid:false}),null);
+ assert.equal(store.getItem(DRAFT_KEY),draft);
+ assert.equal(restoreDraft(store,7*86400000+1),null);
+ assert.equal(store.getItem(DRAFT_KEY),null);
+});
