@@ -1,9 +1,11 @@
+import {attachRailCardPicker} from './rail-card-picker.mjs';
 import {normalize} from './events-model.mjs';
 import {PARTICIPANTS_KEY} from './local-participants.mjs';
 import {directoryList,directorySave,directoryRemove,inPersonalSpace} from './personal-space.mjs';
 
 const $=id=>document.getElementById(id);
 const form=$('profile-form'),status=$('profile-status'),search=$('profile-search'),holder=$('profile-list');
+attachRailCardPicker(form.querySelector('[data-rail-card-picker]'));
 let editing='',generation=0;
 const personal=inPersonalSpace();
 if(personal)$('profile-scope').textContent='Tes fiches sont enregistrées dans ton espace personnel et accessibles avec la même adresse.';

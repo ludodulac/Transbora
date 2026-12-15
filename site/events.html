@@ -111,9 +111,18 @@
     <form id="manual-person" class="wizard-manual">
      <div class="two-inline"><label>Prénom<input id="add-first" placeholder="Sophie" maxlength="90" required></label><label>Nom<input id="add-last" placeholder="Martin" maxlength="100" required></label></div>
      <label>Départ<input id="add-from" list="event-stations" placeholder="Brest" maxlength="140" required></label>
-     <label>Cartes de réduction (noms uniquement)<input id="add-reduction-cards" maxlength="240" placeholder="Facultatif"></label>
-     <button type="submit" class="secondary action-button" id="create-participant">Enregistrer la fiche et ajouter</button>
-     <button type="submit" class="text-button" id="add-person">Ajouter seulement à cet événement</button>
+   <div data-rail-card-picker>
+    <details class="settings-fold">
+     <summary>Choisir une carte ou un abonnement</summary>
+     <label>Rechercher une carte<input type="search" data-card-search placeholder="Ex. Avantage, TER Bretagne"></label>
+     <label>Carte ou abonnement<select data-card-select></select></label>
+     <button type="button" class="secondary" data-card-add disabled>Ajouter la carte</button>
+     <button type="button" class="text-button" data-card-other>Autre</button>
+     <p class="inline-feedback" data-card-status role="status"></p>
+    </details>
+    <label>Cartes notées (facultatif)<input id="add-reduction-cards" data-card-names maxlength="240" placeholder="Noms uniquement, sans numéro"></label>
+   </div>
+     <button type="submit" class="secondary action-button" id="create-participant">Enregistrer la fiche et ajouter à cet événement</button>
     </form>
    </details>
    <div class="people-head"><strong>Participants</strong><button type="button" class="text-button" id="clear-participants">Tout effacer</button></div>

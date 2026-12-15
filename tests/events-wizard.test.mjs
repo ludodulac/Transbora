@@ -114,7 +114,9 @@ test('four screen wizard, concise form, progress, search and separate replies',a
   set(window.document,'add-last','Martin');
   set(window.document,'add-from','Brest');
   $('manual-person').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
+  await settle();
   assert.equal($('participants-total').textContent,'1');
+  assert.match(window.localStorage.getItem('transbora_local_participants_v1'),/Sophie/);
   const personEditor=$('participants-list').querySelector('.person-custom');
   assert.ok(personEditor,'Per-artist personalization is available, optional, and expandable');
   personEditor.open=true;

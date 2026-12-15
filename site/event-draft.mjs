@@ -3,7 +3,7 @@ import {normalizeCommune} from './commune-suggestions.mjs';
 /** Autosave only the working draft on THIS browser, never tokens or ticket data. */
 export const DRAFT_KEY='transbora_event_draft_v013';
 const TTL=7*86400000;
-export const draftTravellerFields=['add-first','add-last','add-from'];
+export const draftTravellerFields=['add-first','add-last','add-from','add-reduction-cards'];
 const ACCEPTED_FIELDS=['event-title','event-destination','event-start-date','event-start-time',
   'event-end-date','event-end-time','include-outward','include-return','arrival-margin',
   'departure-margin','ev-mode','ev-buffer','ev-count','ev-reduced-margin','ev-risky-interstation',...draftTravellerFields];

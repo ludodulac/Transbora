@@ -22,7 +22,17 @@
     <label>Nom<input name="last" maxlength="100" required></label>
    </div>
    <label>Départ habituel<input name="departure" maxlength="140" placeholder="Ville ou gare" required></label>
-   <label>Cartes de réduction<input name="reductionCards" maxlength="240" placeholder="Facultatif, noms uniquement"></label>
+   <div data-rail-card-picker>
+    <details class="settings-fold">
+     <summary>Choisir une carte ou un abonnement</summary>
+     <label>Rechercher une carte<input type="search" data-card-search placeholder="Ex. Avantage, TER Bretagne"></label>
+     <label>Carte ou abonnement<select data-card-select></select></label>
+     <button type="button" class="secondary" data-card-add disabled>Ajouter la carte</button>
+     <button type="button" class="text-button" data-card-other>Autre</button>
+     <p class="inline-feedback" data-card-status role="status"></p>
+    </details>
+    <label>Cartes notées (facultatif)<input name="reductionCards" data-card-names maxlength="240" placeholder="Noms uniquement, sans numéro"></label>
+   </div>
    <div class="profile-actions">
     <button type="submit" class="primary">Enregistrer la fiche</button>
     <button type="button" class="secondary" id="cancel-profile">Annuler</button>

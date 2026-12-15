@@ -1,6 +1,6 @@
 import {normalize} from './events-model.mjs';
 import {PARTICIPANTS_KEY} from './local-participants.mjs';
-import {directoryList,directorySave,inPersonalSpace} from './personal-space.mjs';
+import {directoryList,inPersonalSpace} from './personal-space.mjs';
 
 export function eventTraveler(record){
  // Older profiles only store the full name. Preserve it without guessing the split.
@@ -9,11 +9,10 @@ export function eventTraveler(record){
   departure:String(record.departure||'').trim().slice(0,140),outwardDate:'',returnDate:'',notes:''};
 }
 
-export function attachParticipantRegister({root,form,onAdd}){
+export function attachParticipantRegister({root,onAdd}){
  const pick=id=>root.querySelector('#'+id);
  const status=pick('register-status'),panel=pick('register-selection'),select=pick('register-person');
  const search=pick('register-search'),cards=pick('register-cards'),add=pick('register-add');
- const cardInput=form.querySelector('#add-reduction-cards');
  let people=[],generation=0;
  const selected=()=>people.find(person=>person.id===select.value)||null;
  function sync(){
@@ -59,8 +58,4 @@ export function attachParticipantRegister({root,form,onAdd}){
    if(onAdd(eventTraveler(p)))status.textContent=p.name+' a été ajouté à cet événement.';
    else status.textContent='Ce participant n’a pas été ajouté. Vérifie la liste de l’événement.';
  });
- return {async create(person){
-   await directorySave({...person,reductionCards:cardInput.value});
-   if(root.open)await refresh();
- }};
 }

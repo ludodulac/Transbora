@@ -1,10 +1,11 @@
+import {attachRailCardPicker} from './rail-card-picker.mjs';
 import {enableDesktopEventTimes,parseEventTime} from './event-time-input.mjs';
 import {fromRows,displayName,plain,MAX_PARTICIPANTS,isoDate,deduplicateStopName} from './events-model.mjs';
 import {prepareFeeds,planEvent,eventBoundaries,eventForPerson} from './event-planner.mjs';
-import {inPersonalSpace,scopedStorage,syncPersonalEvent} from './personal-space.mjs';
+import {directorySave,inPersonalSpace,scopedStorage,syncPersonalEvent} from './personal-space.mjs';
 import {renderExtraTripEditor} from './event-extra-trip-editor.mjs';
 import {extraTripLabel} from './event-extra-trips.mjs';
-import {attachParticipantRegister} from './event-participant-register.mjs';
+import {attachParticipantRegister,eventTraveler} from './event-participant-register.mjs';
 import {attachCommuneInput} from './commune-suggestions.mjs';
 import {stationSuggestions} from './station-suggestions.mjs';
 import {officialIndex} from './connections.mjs';
@@ -466,9 +467,8 @@ function addEventTraveler(person){
     duplicates?['Doublon ignoré.']:[]);
   return Boolean(added);
 }
-const participantRegister=attachParticipantRegister({
-  root:$('participant-register'),form:travelerForm,onAdd:addEventTraveler
-});
+attachParticipantRegister({root:$('participant-register'),onAdd:addEventTraveler});
+attachRailCardPicker(travelerForm.querySelector('[data-rail-card-picker]'));
 travelerForm.addEventListener('submit',async event=>{
   event.preventDefault();
   if(participants.length>=MAX_PARTICIPANTS){
@@ -476,27 +476,30 @@ travelerForm.addEventListener('submit',async event=>{
   }
   const person={first:$('add-first').value.trim(),last:$('add-last').value.trim(),
     departure:$('add-from').value.trim(),outwardDate:'',returnDate:'',notes:''};
-  const create=event.submitter?.id==='create-participant';
-  if(((create||$('add-first').required)&&!person.first)||!person.last||person.departure.length<3){
-    msg($('import-status'),'Renseigne le nom et le départ, ainsi que le prénom si demandé.',true);return;
+  if(!person.first||!person.last||person.departure.length<3){
+    msg($('import-status'),'Renseigne le prénom, le nom et le lieu de départ habituel.',true);return;
   }
-  if(create){
-    const button=$('create-participant');
-    if(button.disabled)return;
-    const manual=$('add-person');
-    button.disabled=manual.disabled=true;
-    try{await participantRegister.create(person);}
-    catch(error){msg($('import-status'),error.message,true);return;}
-    finally{button.disabled=manual.disabled=false;}
+  const button=$('create-participant');
+  if(button.disabled)return;
+  button.disabled=true;
+  const draftFields=[...travelerForm.querySelectorAll('input,select,button')].filter(el=>!el.disabled&&el!==button);
+  for(const field of draftFields)field.disabled=true;
+  msg($('import-status'),'Enregistrement de la fiche…');
+  let saved;
+  try{
+    saved=await directorySave({...person,reductionCards:$('add-reduction-cards').value});
+  }catch(error){
+    msg($('import-status'),error?.message||'La fiche n’a pas pu être enregistrée. Réessaie.',true);
+    return;
+  }finally{
+    for(const field of draftFields)field.disabled=false;
+    button.disabled=false;
   }
-  const added=addEventTraveler(person);
-  if(added||create){
-    travelerForm.reset();
-    $('add-first').required=true;
-    $('new-participant-options').open=false;
-    scheduleDraft();
-  }
-  if(create)msg($('import-status'),added?'Fiche enregistrée et voyageur ajouté.':'Fiche enregistrée. Ce voyageur était déjà dans l’événement.');
+  const added=addEventTraveler(eventTraveler(saved));
+  travelerForm.reset();
+  $('new-participant-options').open=false;
+  storeDraft();
+  msg($('import-status'),added?'Fiche enregistrée et voyageur ajouté.':'Fiche enregistrée dans le répertoire, mais le voyageur n’a pas été ajouté. Vérifie la liste de l’événement.',!added);
 });
 $('clear-participants').addEventListener('click',()=>{
   if(!participants.length)return;
