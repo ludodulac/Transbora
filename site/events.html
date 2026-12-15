@@ -26,7 +26,7 @@
   <nav class="drawer-nav" aria-label="Navigation">
   <a href="./index.html" class="drawer-link">🏠 Accueil</a>
   <a id="menu-replies" href="./mes-evenements.html" class="drawer-link">📂 Mes événements et réponses</a>
-  <a href="./organisation.html?connexion&amp;participants=1" class="drawer-link">👥 Participants</a>
+  <a href="./participants.html" class="drawer-link">👥 Participants</a>
   <button type="button" id="menu-event" class="drawer-link">✏️ Brouillon en cours</button>
   <button type="button" id="clear-saved-draft" class="drawer-link">＋ Nouvel événement</button>
   <a href="./recherche.html" class="drawer-link">🚆 Recherche rapide</a>
@@ -103,7 +103,7 @@
       <p id="register-cards" class="small"></p>
       <button type="button" id="register-add" class="secondary" disabled>Ajouter à cet événement</button>
      </div>
-     <a id="register-link" href="./organisation.html?connexion&amp;participants=1">Ouvrir le répertoire privé</a>
+     <a id="register-link" href="./participants.html">Gérer mes participants</a>
     </div>
    </details>
    <details class="settings-fold participant-register" id="new-participant-options">
@@ -194,8 +194,10 @@
        <button type="button" class="secondary" id="native-copy-all">📋 Copier tous les liens</button>
        <button type="button" class="secondary switch-share-mode" id="switch-sharing-mode">↔ Changer le type de lien</button>
        <p class="small">Vous pouvez corriger votre choix sans refaire la recherche. Les anciens liens seront désactivés, mais les réponses déjà reçues seront conservées.</p>
-       <div class="native-admin-link"><a id="native-status-link" href="#" target="_blank" rel="noopener noreferrer">📋 Ouvrir le suivi des réponses ↗</a></div>
-       <p class="small">Votre événement est enregistré. Retrouvez-le dans « Mes événements » depuis ce navigateur. Ne partagez pas le lien privé de suivi.</p>
+       <div class="native-admin-link"><a id="native-status-link" href="#" target="_blank" rel="noopener noreferrer">📋 Ouvrir le suivi des réponses ↗</a>
+        <button type="button" class="secondary" id="copy-private-followup">Copier le lien privé de suivi</button>
+       </div>
+       <p class="small">Ouvrez le lien privé de suivi sur un autre ordinateur pour retrouver ce dossier. Partagez-le uniquement avec une personne autorisée à gérer les réponses et le dossier.</p>
         <div class="finished-actions"><a class="primary" href="./mes-evenements.html">📂 Mes événements</a><a class="secondary" href="./events.html?new=1">＋ Créer un autre événement</a></div>
      </section>
    </div>

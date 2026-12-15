@@ -450,11 +450,10 @@ function addEventTraveler(person){
   return Boolean(added);
 }
 const participantRegister=attachParticipantRegister({
-  root:$('participant-register'),form:travelerForm,onAdd:addEventTraveler,
-  onNotice:message=>msg($('import-status'),message)
+  root:$('participant-register'),form:travelerForm,onAdd:addEventTraveler
 });
 $('register-link').addEventListener('click',flushPendingDraft);
-travelerForm.addEventListener('submit',async event=>{
+travelerForm.addEventListener('submit',event=>{
   event.preventDefault();
   if(participants.length>=MAX_PARTICIPANTS){
     msg($('import-status'),'Limite de 100 voyageurs atteinte.',true);return;
@@ -466,7 +465,7 @@ travelerForm.addEventListener('submit',async event=>{
     msg($('import-status'),'Renseigne le nom et le départ, ainsi que le prénom si demandé.',true);return;
   }
   if(create){
-    try{await participantRegister.create(person);}
+    try{participantRegister.create(person);}
     catch(error){msg($('import-status'),error.message,true);return;}
   }
   const added=addEventTraveler(person);
@@ -880,6 +879,9 @@ async function createNativeLinks(mode){
     $('native-status').scrollIntoView({behavior:'smooth',block:'center'});
   }finally{busy(false);}
 }
+$('copy-private-followup').addEventListener('click',()=>{
+  if(published)void copyLink(statusUrl(published.eventId,published.ownerKey));
+});
 $('prepare-native-group').addEventListener('click',()=>createNativeLinks('group'));
 $('prepare-native-individual').addEventListener('click',()=>createNativeLinks('individual'));
 $('switch-sharing-mode').addEventListener('click',()=>{

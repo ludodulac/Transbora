@@ -516,3 +516,9 @@ border-radius:9px;padding:9px 10px;font-size:.86rem;font-weight:750;color:#7b460
 .extra-trip-fields input{width:100%;min-width:0;min-height:44px}
 .extra-trip-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 @media(max-width:620px){.extra-trip-fields{grid-template-columns:1fr}}
+.participant-directory .profile-form{margin:12px 0;padding:14px;border:1px solid var(--tb-line);border-radius:12px}
+.participant-directory .profile-form[hidden]{display:none}
+.participant-directory .profile-actions{display:flex;flex-wrap:wrap;gap:7px}
+.participant-directory .profile-row{flex-wrap:wrap}
+.participant-directory #profile-search-label{margin:10px 0}
+.participant-directory #profile-search-label[hidden]{display:none}
